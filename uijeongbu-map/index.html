@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>의정부 타운 (망월사역 ~ 회룡역) - Three.js Isometric Pixel Art</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2226;
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      user-select: none;
+    }
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas.webgl {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .hud-panel {
+      position: absolute;
+      background: rgba(24, 38, 34, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(4px);
+      color: #eef5f0;
+      padding: 10px 14px;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      pointer-events: auto;
+    }
+
+    #hud-top-left {
+      top: 14px;
+      left: 14px;
+      min-width: 268px;
+    }
+    .town-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .town-sub {
+      font-size: 12px;
+      color: #cfe0d6;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(255, 214, 90, 0.2);
+      border: 1px solid rgba(255, 214, 90, 0.45);
+      color: #ffe382;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .warp-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    #hud-top-right {
+      top: 14px;
+      right: 14px;
+      width: 224px;
+      font-size: 12px;
+    }
+    .minimap-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: #c2dccd;
+    }
+    #minimap-canvas {
+      display: block;
+      width: 194px;
+      height: 230px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 3px;
+      cursor: crosshair;
+      background: #2b3532;
+      image-rendering: pixelated;
+    }
+    .ctrl-section {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .ctrl-row:last-child { margin-bottom: 0; }
+    .btn-group { display: flex; gap: 4px; }
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eef5f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 3px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button.hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    button.hud-btn.active {
+      background: #478a6b;
+      border-color: #8fd4b2;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    #hud-bottom {
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d6e6dc;
+    }
+    .key-hints { display: flex; gap: 14px; flex-wrap: wrap; }
+    .key-hints span b { color: #fff; margin-right: 4px; }
+
+    /* 3D 랜드마크 라벨 */
+    #labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .poi-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #fff;
+      background: rgba(25, 42, 68, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .poi-label.station {
+      background: rgba(22, 68, 138, 0.92);
+      border-color: #8cc2ff;
+    }
+    .poi-label.river {
+      background: rgba(38, 112, 152, 0.88);
+      border-color: #9be0ff;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="labels-layer"></div>
+
+    <div id="hud-top-left" class="hud-panel">
+      <div class="town-title">의정부 타운 · 망월사역 ~ 회룡역</div>
+      <div class="town-sub">
+        <span id="area-stats">OSM 실측 데이터 로딩 중...</span>
+        <span id="time-label">10:00 맑음</span>
+        <span class="badge">OSM + Three.js</span>
+      </div>
+      <div class="warp-row">
+        <button class="hud-btn" data-warp="망월사">🚆 망월사역</button>
+        <button class="hud-btn" data-warp="회룡">🚆 회룡역</button>
+        <button class="hud-btn" data-warp="신한대">🏫 신한대</button>
+        <button class="hud-btn" data-warp="중랑천">🌊 중랑천</button>
+        <a href="../" style="text-decoration:none;"><button class="hud-btn" type="button">🏠 망월사 디오라마</button></a>
+      </div>
+    </div>
+
+    <div id="hud-top-right" class="hud-panel">
+      <div class="minimap-header">
+        <span>실측 미니맵 (클릭 이동)</span>
+        <span id="coords-label">호원동</span>
+      </div>
+      <canvas id="minimap-canvas" width="194" height="230"></canvas>
+
+      <div class="ctrl-section">
+        <div class="ctrl-row">
+          <span>픽셀 셰이더</span>
+          <div class="btn-group">
+            <button id="btn-pixel-on" class="hud-btn active">ON</button>
+            <button id="btn-pixel-off" class="hud-btn">OFF</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span>시간대</span>
+          <div class="btn-group">
+            <button id="btn-day" class="hud-btn active">낮</button>
+            <button id="btn-sunset" class="hud-btn">석양</button>
+            <button id="btn-night" class="hud-btn">밤</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span>카메라</span>
+          <div class="btn-group">
+            <button id="btn-rot-left" class="hud-btn">⟲ 90°</button>
+            <button id="btn-rot-reset" class="hud-btn">정면</button>
+            <button id="btn-rot-right" class="hud-btn">⟳ 90°</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-bottom" class="hud-panel">
+      <div class="key-hints">
+        <span><b>WASD</b> 걷기</span>
+        <span><b>Shift</b> 빠른 이동</span>
+        <span><b>Q / E</b> 카메라 회전</span>
+        <span><b>마우스 휠</b> 줌 인/아웃</span>
+        <span><b>미니맵 클릭</b> 즉시 워프</span>
+      </div>
+      <div id="pos-status">망월사역 앞</div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

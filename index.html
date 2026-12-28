@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>의정부 망월사역 3번 출구 · 신한대 앞 (Three.js Isometric Pixel Art)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2226;
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      user-select: none;
+    }
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .hud-panel {
+      position: absolute;
+      background: rgba(24, 39, 34, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(4px);
+      color: #eef5f0;
+      padding: 11px 15px;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      pointer-events: auto;
+    }
+
+    #hud-top-left {
+      top: 14px;
+      left: 14px;
+      min-width: 268px;
+    }
+    .town-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .town-sub {
+      font-size: 12px;
+      color: #cfe0d6;
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    .line1-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: #0f4c97;
+      border: 1px solid #68a4f0;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .train-status {
+      margin-top: 7px;
+      font-size: 11px;
+      color: #ffe38e;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .train-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ee787;
+      display: inline-block;
+    }
+
+    #hud-controls {
+      top: 14px;
+      right: 14px;
+      width: 244px;
+      font-size: 12px;
+    }
+    #hud-controls h3 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: #b7d7c5;
+      margin-bottom: 9px;
+      text-transform: uppercase;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+    .ctrl-row:last-child { margin-bottom: 0; }
+    .btn-group { display: flex; gap: 4px; }
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eef5f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 3px;
+      padding: 4px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button.hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    button.hud-btn.active {
+      background: #478a6b;
+      border-color: #8fd4b2;
+      color: #fff;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100px;
+      accent-color: #7cc4a0;
+    }
+
+    /* 조사하기 상호작용 프롬프트 & 대화창 */
+    #interact-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 64px;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      background: rgba(20, 34, 30, 0.9);
+      border: 1px solid #96ddb8;
+      border-radius: 20px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+    #interact-prompt b {
+      display: inline-block;
+      background: #f5c73d;
+      color: #19222b;
+      padding: 0 6px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+
+    #dialog-box {
+      position: absolute;
+      left: 50%;
+      bottom: 62px;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 32px));
+      display: none;
+      padding: 14px 18px;
+      border: 1px solid rgba(255, 230, 140, 0.55);
+      background: rgba(20, 32, 29, 0.92);
+    }
+    .dialog-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffe285;
+      margin-bottom: 5px;
+    }
+    .dialog-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #eef5f0;
+    }
+    .dialog-close {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #a9c7b6;
+      text-align: right;
+    }
+
+    #hud-bottom {
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      padding: 8px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d6e6dc;
+    }
+    .key-hints { display: flex; gap: 14px; flex-wrap: wrap; }
+    .key-hints span b { color: #ffffff; margin-right: 4px; }
+    .stamina-wrap { display: flex; align-items: center; gap: 8px; }
+    .stamina-bar {
+      width: 90px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .stamina-fill {
+      width: 86%;
+      height: 100%;
+      background: linear-gradient(90deg, #e2b866, #f5d88c);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="hud-top-left" class="hud-panel">
+      <div class="town-title">의정부 망월사역 · 신한대 앞</div>
+      <div class="town-sub">
+        <span class="line1-badge">1호선 108</span>
+        <span id="time-label">10:00</span>
+        <span id="weather-label">맑음</span>
+        <span>호원동 망월로</span>
+      </div>
+      <div class="train-status">
+        <span class="train-dot" id="train-dot"></span>
+        <span id="train-msg">1호선 의정부·소요산 방면 열차 접근 중</span>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+        <a href="./uijeongbu-map/" style="text-decoration:none;"><button class="hud-btn" type="button">🗺️ 망월사~회룡 실측맵</button></a>
+        <a href="./junk-shop/" style="text-decoration:none;"><button class="hud-btn" type="button">🏪 JUNK 샵 데모</button></a>
+      </div>
+    </div>
+
+    <div id="hud-controls" class="hud-panel">
+      <h3>Render Controls</h3>
+      <div class="ctrl-row">
+        <span>픽셀 셰이더</span>
+        <div class="btn-group">
+          <button id="btn-pixel-on" class="hud-btn active">ON</button>
+          <button id="btn-pixel-off" class="hud-btn">OFF (3D)</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span>픽셀 크기 (<span id="pixel-val">2</span>px)</span>
+        <input id="pixel-slider" type="range" min="1" max="5" step="1" value="2" />
+      </div>
+      <div class="ctrl-row">
+        <span>1px 아웃라인</span>
+        <div class="btn-group">
+          <button id="btn-outline-on" class="hud-btn active">ON</button>
+          <button id="btn-outline-off" class="hud-btn">OFF</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span>시간대</span>
+        <div class="btn-group">
+          <button id="btn-day" class="hud-btn active">낮</button>
+          <button id="btn-sunset" class="hud-btn">석양</button>
+          <button id="btn-night" class="hud-btn">밤</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span>카메라 회전</span>
+        <div class="btn-group">
+          <button id="btn-rot-left" class="hud-btn">⟲ 90°</button>
+          <button id="btn-rot-reset" class="hud-btn">정면</button>
+          <button id="btn-rot-right" class="hud-btn">⟳ 90°</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="interact-prompt"><b>E</b> <span id="interact-label">조사하기</span></div>
+
+    <div id="dialog-box" class="hud-panel">
+      <div class="dialog-title" id="dialog-title"></div>
+      <div class="dialog-text" id="dialog-text"></div>
+      <div class="dialog-close">[E] 또는 [Space] 키로 닫기</div>
+    </div>
+
+    <div id="hud-bottom" class="hud-panel">
+      <div class="key-hints">
+        <span><b>WASD</b> 걷기</span>
+        <span><b>Shift</b> 달리기</span>
+        <span><b>E</b> 조사하기</span>
+        <span><b>Q / E</b> 대신 <b>Z / C</b> 카메라 회전</span>
+        <span><b>마우스 휠</b> 줌</span>
+      </div>
+      <div class="stamina-wrap">
+        <span>체력</span>
+        <div class="stamina-bar"><div class="stamina-fill" id="stamina-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
