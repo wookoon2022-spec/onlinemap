@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>의정부 망월사역 3번 출구 · 신한대 앞 (Three.js Isometric Pixel Art)</title>
+  <title>의정부 망월사역 3번 출구 (2026 로드뷰 1:1 실사 기반 Three.js 픽셀 디오라마)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -28,7 +28,7 @@
 
     .hud-panel {
       position: absolute;
-      background: rgba(24, 39, 34, 0.8);
+      background: rgba(24, 38, 35, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(4px);
       color: #eef5f0;
@@ -41,12 +41,12 @@
     #hud-top-left {
       top: 14px;
       left: 14px;
-      min-width: 268px;
+      min-width: 280px;
     }
     .town-title {
       font-size: 17px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: #ffffff;
       margin-bottom: 4px;
     }
@@ -54,20 +54,29 @@
       font-size: 12px;
       color: #cfe0d6;
       display: flex;
-      gap: 9px;
+      gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .line1-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       padding: 1px 7px;
       border-radius: 10px;
-      background: #0f4c97;
-      border: 1px solid #68a4f0;
+      background: #12468a;
+      border: 1px solid #6ca8f5;
       color: #fff;
       font-size: 11px;
       font-weight: 700;
+    }
+    .real-badge {
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(235, 130, 56, 0.28);
+      border: 1px solid rgba(245, 165, 96, 0.55);
+      color: #ffd5a8;
+      font-size: 11px;
+      font-weight: 600;
     }
     .train-status {
       margin-top: 7px;
@@ -88,7 +97,7 @@
     #hud-controls {
       top: 14px;
       right: 14px;
-      width: 244px;
+      width: 252px;
       font-size: 12px;
     }
     #hud-controls h3 {
@@ -129,14 +138,13 @@
       accent-color: #7cc4a0;
     }
 
-    /* 조사하기 상호작용 프롬프트 & 대화창 */
     #interact-prompt {
       position: absolute;
       left: 50%;
       bottom: 64px;
       transform: translateX(-50%);
       padding: 6px 14px;
-      background: rgba(20, 34, 30, 0.9);
+      background: rgba(20, 34, 30, 0.92);
       border: 1px solid #96ddb8;
       border-radius: 20px;
       color: #ffffff;
@@ -164,7 +172,7 @@
       display: none;
       padding: 14px 18px;
       border: 1px solid rgba(255, 230, 140, 0.55);
-      background: rgba(20, 32, 29, 0.92);
+      background: rgba(20, 32, 29, 0.94);
     }
     .dialog-title {
       font-size: 14px;
@@ -207,7 +215,7 @@
       overflow: hidden;
     }
     .stamina-fill {
-      width: 86%;
+      width: 88%;
       height: 100%;
       background: linear-gradient(90deg, #e2b866, #f5d88c);
     }
@@ -223,16 +231,16 @@
 <body>
   <div id="app">
     <div id="hud-top-left" class="hud-panel">
-      <div class="town-title">의정부 망월사역 · 신한대 앞</div>
+      <div class="town-title">망월사역 3번 출구 · 호암로</div>
       <div class="town-sub">
         <span class="line1-badge">1호선 108</span>
+        <span class="real-badge">로드뷰 1:1 실사 기반</span>
         <span id="time-label">10:00</span>
         <span id="weather-label">맑음</span>
-        <span>호원동 망월로</span>
       </div>
       <div class="train-status">
         <span class="train-dot" id="train-dot"></span>
-        <span id="train-msg">1호선 의정부·소요산 방면 열차 접근 중</span>
+        <span id="train-msg">1호선 망월사역 승강장 열차 진입 중</span>
       </div>
       <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
         <a href="./uijeongbu-map/" style="text-decoration:none;"><button class="hud-btn" type="button">🗺️ 망월사~회룡 실측맵</button></a>
@@ -269,11 +277,17 @@
         </div>
       </div>
       <div class="ctrl-row">
-        <span>카메라 회전</span>
+        <span>시점 전환</span>
         <div class="btn-group">
-          <button id="btn-rot-left" class="hud-btn">⟲ 90°</button>
-          <button id="btn-rot-reset" class="hud-btn">정면</button>
-          <button id="btn-rot-right" class="hud-btn">⟳ 90°</button>
+          <button id="btn-view-station" class="hud-btn active">역사 정면</button>
+          <button id="btn-view-west" class="hud-btn">맞은편 상가</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span>카메라 90°</span>
+        <div class="btn-group">
+          <button id="btn-rot-left" class="hud-btn">⟲ 좌</button>
+          <button id="btn-rot-right" class="hud-btn">⟳ 우</button>
         </div>
       </div>
     </div>
@@ -288,11 +302,11 @@
 
     <div id="hud-bottom" class="hud-panel">
       <div class="key-hints">
-        <span><b>WASD</b> 걷기</span>
+        <span><b>WASD</b> 걷기 (출입구 3 관통 통로 통과 가능!)</span>
         <span><b>Shift</b> 달리기</span>
         <span><b>E</b> 조사하기</span>
-        <span><b>Q / E</b> 대신 <b>Z / C</b> 카메라 회전</span>
-        <span><b>마우스 휠</b> 줌</span>
+        <span><b>Z / C</b> 카메라 90° 회전</span>
+        <span><b>휠</b> 줌</span>
       </div>
       <div class="stamina-wrap">
         <span>체력</span>

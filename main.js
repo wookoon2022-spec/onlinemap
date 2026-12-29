@@ -1,32 +1,35 @@
 import * as THREE from 'three';
 import {
-  createStationSignTexture,
-  createExitPoleTexture,
-  createStationGlassTexture,
-  createZincWallTexture,
-  createConvenienceSignTexture,
-  createStudyCafeSignTexture,
-  createConvenienceWindowTexture,
-  createBunsikSignTexture,
-  createCopyShopSignTexture,
-  createBunsikWindowTexture,
-  createShinhanGateTexture,
-  createBusShelterSignTexture,
-  createTrailBoardTexture,
-  createBrickWallTexture,
-  createCreamTileWallTexture,
-  createGreenRoofTexture,
-  createUpperWindowTexture,
-  createSidewalkTexture,
+  createTerracottaPanelTexture,
+  createCharcoalPanelTexture,
+  createMintCorrugatedTexture,
+  createClerestoryGlassTexture,
+  createCurtainWallTexture,
+  createExit3FasciaTexture,
+  createEntrancePlaqueTexture,
+  createCrossSidewalkTexture,
+  createWestSidewalkTexture,
   createTactileTexture,
   createAsphaltTexture,
+  createRoadTextTexture,
+  createLedGantryTexture,
+  createCrosswalkSignTexture,
+  createBumpSignTexture,
+  createBrotherPcSignTexture,
+  createYangwooRealtyTexture,
+  createCrossfitSignTexture,
+  createBeigeStoneTexture,
+  createChusanBrickTexture,
+  createBethelWallTexture,
+  createWindowTexture,
   createRailTrackTexture,
   createGrassTexture,
-  createACFrontTexture,
 } from './textures.js';
 
 // =========================================================
-// 1. 렌더러 & 2:1 아이소메트릭 직교 카메라 (JUNK 샵 동일 초근접 줌!)
+// 1. 렌더러 & 2:1 아이소메트릭 직교 카메라
+//    축 기준: -X = 북(회룡역), +X = 남(출입구4/에벤에셀관)
+//             -Z = 동(망월사역·평화로), +Z = 서(호암로·양우내안애·추산그랑빌)
 // =========================================================
 const app = document.getElementById('app');
 
@@ -39,10 +42,10 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.insertBefore(renderer.domElement, app.firstChild);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#8bc23c');
+scene.background = new THREE.Color('#86b843');
 
-// JUNK 샵과 동일한 아기자기한 디오라마 줌 레벨!
-let frustumSize = 13.8;
+// JUNK 샵 프로토타입과 동일한 초근접 디오라마 줌 레벨!
+let frustumSize = 14.2;
 const aspect = window.innerWidth / window.innerHeight;
 const camera = new THREE.OrthographicCamera(
   (-frustumSize * aspect) / 2,
@@ -50,15 +53,16 @@ const camera = new THREE.OrthographicCamera(
   frustumSize / 2,
   -frustumSize / 2,
   0.1,
-  150
+  160
 );
 
+// +45도(+X, +Z)에서 바라보면 로드뷰(2026년 6월) 사진과 100% 동일한 구도!
 const camState = {
   targetAzimuth: Math.PI / 4,
   azimuth: Math.PI / 4,
-  elevation: Math.PI / 6, // 정통 2:1 픽셀아트 30도
-  distance: 38,
-  lookAt: new THREE.Vector3(1.4, 1.3, 0.2),
+  elevation: Math.PI / 6, // 30도 (정통 2:1 픽셀아트)
+  distance: 42,
+  lookAt: new THREE.Vector3(0.4, 1.8, -0.5),
 };
 
 function updateCameraTransform() {
@@ -74,17 +78,17 @@ function updateCameraTransform() {
 updateCameraTransform();
 
 // =========================================================
-// 2. 조명 (낮 / 석양 / 밤 + 실내 발광 + 가로등)
+// 2. 조명 (낮 / 석양 / 밤 + 실내·전광판·가로등 발광)
 // =========================================================
-const hemiLight = new THREE.HemisphereLight('#ffffff', '#94a68e', 1.15);
+const hemiLight = new THREE.HemisphereLight('#ffffff', '#94a68e', 1.16);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight('#fffaf0', 1.35);
+const sunLight = new THREE.DirectionalLight('#fffaf0', 1.32);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 2;
-sunLight.shadow.camera.far = 70;
-const sBound = 22;
+sunLight.shadow.camera.far = 85;
+const sBound = 24;
 sunLight.shadow.camera.left = -sBound;
 sunLight.shadow.camera.right = sBound;
 sunLight.shadow.camera.top = sBound;
@@ -92,13 +96,13 @@ sunLight.shadow.camera.bottom = -sBound;
 sunLight.shadow.bias = -0.0012;
 scene.add(sunLight);
 scene.add(sunLight.target);
-const sunOffset = new THREE.Vector3(8, 24, 18);
+const sunOffset = new THREE.Vector3(10, 26, 18);
 
 const windowMaterials = [];
 const nightLights = [];
 
-function addNightPointLight(x, y, z, color = '#ffcf78', dist = 8) {
-  const pl = new THREE.PointLight(color, 0.35, dist);
+function addNightPointLight(x, y, z, color = '#ffd888', dist = 9) {
+  const pl = new THREE.PointLight(color, 0.3, dist);
   pl.position.set(x, y, z);
   scene.add(pl);
   nightLights.push(pl);
@@ -126,552 +130,487 @@ function registerCollider(minX, maxX, minZ, maxZ) {
 }
 
 // =========================================================
-// 4. 지반 (잔디, 망월로 아스팔트, 횡단보도, 보도블록, 노란 점자블록)
+// 4. 지반: 십자(+) 무늬 회색 보도블록, 노란 점자블록(T분기), 호암로 2차선, 고원식 횡단보도
 // =========================================================
 const envGroup = new THREE.Group();
 scene.add(envGroup);
 
-// 바탕 잔디
+// 외곽 바탕 잔디/대지
 const grassGround = new THREE.Mesh(
-  new THREE.PlaneGeometry(66, 54),
-  new THREE.MeshLambertMaterial({ map: createGrassTexture(24, 20) })
+  new THREE.PlaneGeometry(76, 62),
+  new THREE.MeshLambertMaterial({ map: createGrassTexture(22, 18) })
 );
 grassGround.rotation.x = -Math.PI / 2;
 grassGround.receiveShadow = true;
 envGroup.add(grassGround);
 
-// 북쪽 보행 광장 & 상가·역사 보도블록 (z: -5.2 ~ +2.4)
-const sidewalkMat = new THREE.MeshLambertMaterial({ map: createSidewalkTexture(14, 5) });
-const curbMat = flatMat('#9d9aa8');
-addBox(envGroup, 26, 0.14, 7.6, sidewalkMat, -0.8, 0.07, -1.4, false, true);
-addBox(envGroup, 26.2, 0.16, 0.18, curbMat, -0.8, 0.08, 2.42, false, true);
+// 동쪽(망월사역 3번 출구 앞) 넓은 보도블록 — 실제 십자(+) 타일 패턴! (z: -4.2 ~ +1.4)
+const crossSidewalkMat = new THREE.MeshLambertMaterial({ map: createCrossSidewalkTexture(14, 3) });
+const darkBorderMat = flatMat('#8b919a');
+const curbMat = flatMat('#9a9fa8');
+addBox(envGroup, 30, 0.14, 5.6, crossSidewalkMat, 0, 0.07, -1.4, false, true);
+// 보도 가장자리 짙은 회색 띠 + 연석
+addBox(envGroup, 30, 0.15, 0.35, darkBorderMat, 0, 0.075, 1.22, false, true);
+addBox(envGroup, 30, 0.16, 0.18, curbMat, 0, 0.08, 1.48, false, true);
 
-// 노란 점자블록 유도선 (한국 역세권 핵심 디테일!)
-const tactileH = new THREE.MeshLambertMaterial({ map: createTactileTexture(24, 1) });
-const tactileV = new THREE.MeshLambertMaterial({ map: createTactileTexture(5, 1) });
-// 가로 점자블록 (역 출구 ~ 편의점 ~ 분식집 앞)
-const tStrip1 = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 0.34), tactileH);
-tStrip1.rotation.x = -Math.PI / 2;
-tStrip1.position.set(-0.2, 0.148, 0.95);
-tStrip1.receiveShadow = true;
-envGroup.add(tStrip1);
+// 출입구 3 철로 하부 동서 관통 통로 바닥 (아스팔트/콘크리트 통로, z: -12 ~ -4.0, x: -0.6 ~ +3.6)
+const tunnelFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.4, 9.0),
+  flatMat('#888d94')
+);
+tunnelFloor.rotation.x = -Math.PI / 2;
+tunnelFloor.position.set(1.5, 0.142, -8.2);
+tunnelFloor.receiveShadow = true;
+envGroup.add(tunnelFloor);
 
-// 세로 점자블록 (역 출구 -> 횡단보도)
-const tStrip2 = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.34), tactileV);
-tStrip2.rotation.x = -Math.PI / 2;
-tStrip2.rotation.z = Math.PI / 2;
-tStrip2.position.set(2.6, 0.149, 1.45);
-tStrip2.receiveShadow = true;
-envGroup.add(tStrip2);
+// 동쪽 평화로(통로 너머 배경 도로, z = -13.5)
+const pyeonghwaRoad = new THREE.Mesh(
+  new THREE.PlaneGeometry(34, 4.6),
+  new THREE.MeshLambertMaterial({ map: createAsphaltTexture(12, 2) })
+);
+pyeonghwaRoad.rotation.x = -Math.PI / 2;
+pyeonghwaRoad.position.set(0, 0.02, -13.6);
+envGroup.add(pyeonghwaRoad);
 
-// 망월로 2차선 아스팔트 차도 (z: 2.4 ~ 6.4)
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(46, 4.1),
+// 노란 점자블록: 남북(X축) 직선 + 출입구 3 포털 및 횡단보도로 직각 T분기!
+const tactileLong = new THREE.MeshLambertMaterial({ map: createTactileTexture(30, 1) });
+const tactileShort = new THREE.MeshLambertMaterial({ map: createTactileTexture(5, 1) });
+const tMain = new THREE.Mesh(new THREE.PlaneGeometry(24, 0.32), tactileLong);
+tMain.rotation.x = -Math.PI / 2;
+tMain.position.set(0, 0.148, -1.25);
+tMain.receiveShadow = true;
+envGroup.add(tMain);
+
+// 출입구 3 통로로 들어가는 점자블록 분기
+const tToExit = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), tactileShort);
+tToExit.rotation.x = -Math.PI / 2;
+tToExit.rotation.z = Math.PI / 2;
+tToExit.position.set(1.5, 0.149, -2.55);
+envGroup.add(tToExit);
+
+// 횡단보도로 나가는 점자블록 분기
+const tToCross = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.32), tactileShort);
+tToCross.rotation.x = -Math.PI / 2;
+tToCross.rotation.z = Math.PI / 2;
+tToCross.position.set(-1.5, 0.149, 0.05);
+envGroup.add(tToCross);
+
+// 호암로 2차선 아스팔트 도로 (z: +1.5 ~ +5.9)
+const hoamRoad = new THREE.Mesh(
+  new THREE.PlaneGeometry(46, 4.5),
   new THREE.MeshLambertMaterial({ map: createAsphaltTexture(18, 2) })
 );
-road.rotation.x = -Math.PI / 2;
-road.position.set(0, 0.015, 4.45);
-road.receiveShadow = true;
-envGroup.add(road);
+hoamRoad.rotation.x = -Math.PI / 2;
+hoamRoad.position.set(0, 0.015, 3.75);
+hoamRoad.receiveShadow = true;
+envGroup.add(hoamRoad);
 
-// 노란 중앙선 (횡단보도 구간 제외)
-const yellowLineMat = flatMat('#e5be3b');
-const whiteLineMat = flatMat('#edf1f5');
-for (const [cx, len] of [[-10.5, 20.5], [12.5, 16.0]]) {
-  const yl = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.12), yellowLineMat);
-  yl.rotation.x = -Math.PI / 2;
-  yl.position.set(cx, 0.024, 4.45);
-  envGroup.add(yl);
-}
-
-// 3번 출구 ↔ 신한대 정문 횡단보도 (x: 1.4 ~ 3.8)
-for (let z = 2.8; z <= 6.1; z += 0.55) {
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.28), whiteLineMat);
-  stripe.rotation.x = -Math.PI / 2;
-  stripe.position.set(2.6, 0.026, z);
-  stripe.receiveShadow = true;
-  envGroup.add(stripe);
-}
-// 정지선
-for (const sx of [0.85, 4.35]) {
-  const stop = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.6), whiteLineMat);
-  stop.rotation.x = -Math.PI / 2;
-  stop.position.set(sx, 0.025, 4.45);
-  envGroup.add(stop);
-}
-
-// 남쪽(신한대 정문 앞) 보도블록 (z: 6.4 ~ 11.5)
-const southSidewalkMat = new THREE.MeshLambertMaterial({ map: createSidewalkTexture(14, 3) });
-addBox(envGroup, 26, 0.14, 5.2, southSidewalkMat, -0.8, 0.07, 9.05, false, true);
-addBox(envGroup, 26.2, 0.16, 0.18, curbMat, -0.8, 0.08, 6.46, false, true);
-
-// =========================================================
-// 5. 뒤쪽 1호선 경원선 제방·철로·망월사역 승강장 & 전철!
-// =========================================================
-const railGroup = new THREE.Group();
-scene.add(railGroup);
-
-// 철도 제방/고가 콘크리트 구조물 (z = -8.6 ~ -4.8, y = 0 ~ 1.5)
-addBox(railGroup, 42, 1.5, 4.2, flatMat('#9aa0a8'), 0, 0.75, -6.9);
-addBox(railGroup, 42, 0.18, 4.35, flatMat('#7c828a'), 0, 1.52, -6.9);
-
-// 2선 자갈 + 침목 + 레일 (상행/하행)
-const trackTex = createRailTrackTexture(24, 1);
-const trackMat = new THREE.MeshLambertMaterial({ map: trackTex });
-for (const tz of [-7.7, -6.1]) {
-  const track = new THREE.Mesh(new THREE.PlaneGeometry(42, 1.25), trackMat);
-  track.rotation.x = -Math.PI / 2;
-  track.position.set(0, 1.62, tz);
-  track.receiveShadow = true;
-  railGroup.add(track);
-}
-
-// 망월사역 1호선 승강장 플랫폼 + 난간형 스크린도어(PSD) + 캐노피 지붕
-const platY = 1.95;
-addBox(railGroup, 14.5, 0.45, 1.25, flatMat('#c9ccd1'), 3.4, platY - 0.18, -5.05);
-// 노란 승강장 안전선
-addBox(railGroup, 14.3, 0.04, 0.12, flatMat('#f2c73d'), 3.4, platY + 0.06, -5.56);
-// 난간형 스크린도어(PSD)
-const psdFrame = flatMat('#3c4a5c');
-const psdGlass = new THREE.MeshLambertMaterial({ color: '#9bc4e6', transparent: true, opacity: 0.65 });
-for (let x = -3.0; x <= 9.8; x += 1.6) {
-  addBox(railGroup, 0.1, 0.72, 0.08, psdFrame, x, platY + 0.4, -5.62);
-  addBox(railGroup, 1.45, 0.56, 0.04, psdGlass, x + 0.8, platY + 0.36, -5.62);
-}
-// 승강장 캐노피(지붕) & 기둥
-for (const px of [-2.2, 1.6, 5.4, 9.2]) {
-  addBox(railGroup, 0.18, 2.35, 0.18, flatMat('#4c5764'), px, platY + 1.2, -4.95);
-}
-addBox(railGroup, 15.2, 0.18, 2.1, flatMat('#d8dde3'), 3.5, platY + 2.42, -5.3);
-addBox(railGroup, 15.24, 0.14, 0.14, flatMat('#0f4c97'), 3.5, platY + 2.36, -6.32); // 1호선 블루 띠
-
-// 전철 가선주(전주)
-for (const gx of [-11, -3.5, 4, 11.5]) {
-  addBox(railGroup, 0.16, 3.6, 0.16, flatMat('#6c747e'), gx, 3.4, -8.75);
-  addBox(railGroup, 0.1, 0.12, 3.6, flatMat('#6c747e'), gx, 5.05, -7.05);
-}
-
-// 1호선 코레일 전철 (4량 편성 — 실제 망월사역 승강장에 정차 후 출발!)
-const trainGroup = new THREE.Group();
-trainGroup.position.set(-22, 1.66, -6.1);
-scene.add(trainGroup);
-
-const carLen = 3.4;
-const carGap = 0.22;
-for (let i = 0; i < 4; i++) {
-  const cx = (i - 1.5) * (carLen + carGap);
-  // 차체 (은빛 화이트)
-  addBox(trainGroup, carLen, 1.42, 1.06, flatMat('#e8edf2'), cx, 0.84, 0);
-  // 지붕 (그레이 + 냉방장치)
-  addBox(trainGroup, carLen - 0.1, 0.14, 0.94, flatMat('#a3aab3'), cx, 1.6, 0);
-  addBox(trainGroup, 0.9, 0.12, 0.65, flatMat('#cfd4db'), cx, 1.72, 0);
-  // 1호선 코레일 남색 + 빨간 포인트 띠
-  addBox(trainGroup, carLen + 0.03, 0.24, 1.09, flatMat('#0f4c97'), cx, 0.56, 0);
-  addBox(trainGroup, carLen + 0.03, 0.08, 1.09, flatMat('#d93829'), cx, 0.42, 0);
-  // 창문 (앞/뒤)
-  for (const wx of [-1.05, -0.35, 0.35, 1.05]) {
-    const tWin = new THREE.MeshLambertMaterial({
-      color: '#4a647d',
-      emissive: '#ffe49e',
-      emissiveIntensity: 0.22,
-    });
-    windowMaterials.push(tWin);
-    addBox(trainGroup, 0.52, 0.44, 1.1, tWin, cx + wx, 1.05, 0);
+// 노란 이중 중앙선 + 양쪽 노란 실선 가장자리 (실제 로드뷰 특징!)
+const yellowMat = flatMat('#e8c138');
+const whiteMat = flatMat('#edf1f5');
+for (const dz of [-0.09, 0.09]) {
+  for (const [cx, len] of [[-12.5, 17.5], [10.5, 19.0]]) {
+    const cl = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.08), yellowMat);
+    cl.rotation.x = -Math.PI / 2;
+    cl.position.set(cx, 0.024, 3.75 + dz);
+    envGroup.add(cl);
   }
-  // 하부 대차
-  addBox(trainGroup, carLen - 0.3, 0.22, 0.84, flatMat('#363c44'), cx, 0.12, 0);
 }
-// 전조등(우측 선두)
-addBox(trainGroup, 0.08, 0.16, 0.2, new THREE.MeshBasicMaterial({ color: '#fff4b8' }), 2 * (carLen + carGap) - 0.1, 0.62, 0.28);
-addBox(trainGroup, 0.08, 0.16, 0.2, new THREE.MeshBasicMaterial({ color: '#fff4b8' }), 2 * (carLen + carGap) - 0.1, 0.62, -0.28);
+for (const ez of [1.72, 5.78]) {
+  const el = new THREE.Mesh(new THREE.PlaneGeometry(46, 0.09), yellowMat);
+  el.rotation.x = -Math.PI / 2;
+  el.position.set(0, 0.024, ez);
+  envGroup.add(el);
+}
+
+// 고원식 흰색 횡단보도 (x: -2.8 ~ -0.2, 실제 3번 출구 앞!)
+addBox(envGroup, 2.9, 0.05, 4.2, flatMat('#555961'), -1.5, 0.025, 3.75, false, true);
+for (let z = 2.05; z <= 5.45; z += 0.56) {
+  const st = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.3), whiteMat);
+  st.rotation.x = -Math.PI / 2;
+  st.position.set(-1.5, 0.055, z);
+  st.receiveShadow = true;
+  envGroup.add(st);
+}
+
+// 호암로 바닥 흰색 노면 글씨 ("호암로") + ◇ 다이아몬드 표시!
+const roadTextMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.3, 1.15),
+  new THREE.MeshBasicMaterial({ map: createRoadTextTexture(), transparent: true })
+);
+roadTextMesh.rotation.x = -Math.PI / 2;
+roadTextMesh.rotation.z = Math.PI / 2;
+roadTextMesh.position.set(2.4, 0.026, 2.75);
+envGroup.add(roadTextMesh);
+
+// ◇ 다이아몬드(횡단보도 예고) 표시
+for (const [dx, dz] of [[-6.5, 2.75], [3.6, 4.75]]) {
+  const dia = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 4), new THREE.MeshBasicMaterial({ color: '#eef2f5', side: THREE.DoubleSide }));
+  dia.rotation.x = -Math.PI / 2;
+  dia.scale.set(1.4, 0.7, 1);
+  dia.position.set(dx, 0.026, dz);
+  envGroup.add(dia);
+}
+
+// 서쪽 보도블록 (맞은편 양우내안애 / 추산그랑빌 / 신한대 벧엘관 앞, z: +6.0 ~ +12.5)
+const westSidewalkMat = new THREE.MeshLambertMaterial({ map: createWestSidewalkTexture(14, 3) });
+addBox(envGroup, 30, 0.14, 6.6, westSidewalkMat, 0, 0.07, 9.3, false, true);
+addBox(envGroup, 30, 0.16, 0.18, curbMat, 0, 0.08, 6.02, false, true);
+
+// 호암로109번길 (신한대 캠퍼스 입구 골목, 양우내안애 남쪽 x = 5.0 ~ 7.6)
+const alleyRoad = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 7.2),
+  new THREE.MeshLambertMaterial({ map: createAsphaltTexture(2, 4) })
+);
+alleyRoad.rotation.x = -Math.PI / 2;
+alleyRoad.position.set(6.3, 0.145, 9.5);
+envGroup.add(alleyRoad);
 
 // =========================================================
-// 6. 건물 1: 『망월사역 3번 출구』 신축 역사 (오른쪽, x = 4.6)
+// 5. 실제 2026 망월사역 3번 출구 역사 (테라코타 주황 패널 + 차콜 1층 + 흰 기둥 3개 콜로네이드 + 뚫린 관통 통로!)
 // =========================================================
 const stationGroup = new THREE.Group();
-stationGroup.position.set(4.6, 0.14, -2.55);
+stationGroup.position.set(0, 0.14, -4.0);
 scene.add(stationGroup);
-registerCollider(1.0, 8.2, -4.7, -0.35);
 
-const stW = 6.6, stD = 3.7, stH = 3.85;
-const zincMat = new THREE.MeshLambertMaterial({ map: createZincWallTexture(4, 1) });
-const stRoofMat = flatMat('#b7bcc4');
-const darkMetal = flatMat('#2e3844');
-
-// 본체
-addBox(stationGroup, stW, stH, stD, [zincMat, zincMat, stRoofMat, darkMetal, zincMat, zincMat], 0, stH / 2, 0);
-// 바닥 화강암 기단
-addBox(stationGroup, stW + 0.1, 0.24, stD + 0.1, flatMat('#8b9099'), 0, 0.12, 0);
-// 상단 파라펫 + 지붕 설비
-addBox(stationGroup, stW + 0.2, 0.22, stD + 0.2, darkMetal, 0, stH + 0.1, 0);
-addBox(stationGroup, 1.3, 0.55, 1.0, flatMat('#c9cdd4'), -1.6, stH + 0.45, -0.6);
-addBox(stationGroup, 0.7, 0.4, 0.7, flatMat('#aeb4be'), 1.8, stH + 0.35, -0.5);
-
-// 대형 유리 커튼월 (정면 출입구 + 측면 에스컬레이터 통창)
-const stEntMat = new THREE.MeshLambertMaterial({
-  map: createStationGlassTexture(true),
+const terracottaFront = new THREE.MeshLambertMaterial({ map: createTerracottaPanelTexture(6, 2) });
+const terracottaCol = new THREE.MeshLambertMaterial({ map: createTerracottaPanelTexture(3, 2) });
+const charcoalMat = new THREE.MeshLambertMaterial({ map: createCharcoalPanelTexture(4, 1) });
+const mintCorrugated = new THREE.MeshLambertMaterial({ map: createMintCorrugatedTexture(16, 1) });
+const clerestoryMat = new THREE.MeshLambertMaterial({
+  map: createClerestoryGlassTexture(12, 1),
   emissive: '#ffdf9e',
-  emissiveIntensity: 0.2,
+  emissiveIntensity: 0.16,
 });
-const stGlassMat = new THREE.MeshLambertMaterial({
-  map: createStationGlassTexture(false),
-  emissive: '#ffdf9e',
-  emissiveIntensity: 0.18,
+const curtainWallMat = new THREE.MeshLambertMaterial({
+  map: createCurtainWallTexture(3, 2),
+  emissive: '#a8e2e8',
+  emissiveIntensity: 0.12,
 });
-windowMaterials.push(stEntMat, stGlassMat);
+windowMaterials.push(clerestoryMat, curtainWallMat);
 
-addBox(stationGroup, 3.6, 2.55, 0.12, stEntMat, -0.6, 1.32, stD / 2 + 0.02);
-addBox(stationGroup, 1.8, 2.55, 0.12, stGlassMat, 2.25, 1.32, stD / 2 + 0.02);
-addBox(stationGroup, 0.12, 2.55, 2.6, stGlassMat, stW / 2 + 0.02, 1.32, 0);
+const whitePillarMat = flatMat('#e4e7ec');
+const blackBaseMat = flatMat('#262a30');
+const darkBlueTrim = flatMat('#2a4e78');
+const lightGrayFrame = flatMat('#c4c9d0');
+const roofSlabMat = flatMat('#adb3bc');
 
-// 1호선 딥블루 대형 역명판 ("108 망월사역 (신한대) 3출구")
-const stSignMat = new THREE.MeshLambertMaterial({
-  map: createStationSignTexture(),
-  emissive: '#4d88d6',
-  emissiveIntensity: 0.1,
-});
-windowMaterials.push(stSignMat);
-addBox(stationGroup, 5.4, 1.05, 0.16, [darkMetal, darkMetal, darkMetal, darkMetal, stSignMat, darkMetal],
-  -0.1, 3.22, stD / 2 + 0.12);
+// 5-1. 1층 남쪽(오른쪽, x = 3.5 ~ 9.2) 짙은 차콜그레이 복합판넬 벽체!
+addBox(stationGroup, 5.7, 2.35, 6.4, charcoalMat, 6.35, 1.175, -3.2);
+addBox(stationGroup, 5.74, 0.18, 6.44, blackBaseMat, 6.35, 0.09, -3.2);
+registerCollider(3.5, 9.4, -10.5, -3.85);
 
-// 출구 유리 캐노피(차양)
-addBox(stationGroup, 4.4, 0.12, 1.25, flatMat('#425060'), -0.5, 2.58, stD / 2 + 0.62);
-addBox(stationGroup, 4.44, 0.12, 0.08, flatMat('#0f4c97'), -0.5, 2.58, stD / 2 + 1.24);
-// 캐노피 기둥 2개
-addBox(stationGroup, 0.14, 2.5, 0.14, darkMetal, -2.55, 1.25, stD / 2 + 1.15);
-addBox(stationGroup, 0.14, 2.5, 0.14, darkMetal, 1.55, 1.25, stD / 2 + 1.15);
+// 5-2. 1층 중앙(x = -0.5 ~ 3.5): 뻥 뚫린 출입구 3 철로 하부 동서 관통 통로!
+// 통로 내부 콘크리트 교각 기둥 & 녹색 철망 펜스 디테일
+addBox(stationGroup, 0.55, 2.35, 0.55, flatMat('#b4b8bf'), 0.1, 1.175, -3.5);
+addBox(stationGroup, 0.55, 2.35, 0.55, flatMat('#b4b8bf'), 2.9, 1.175, -3.5);
+addBox(stationGroup, 0.55, 2.35, 0.55, flatMat('#b4b8bf'), 0.1, 1.175, -6.2);
+addBox(stationGroup, 0.55, 2.35, 0.55, flatMat('#b4b8bf'), 2.9, 1.175, -6.2);
+// 통로 천장 조명
+addBox(stationGroup, 2.2, 0.08, 0.35, new THREE.MeshBasicMaterial({ color: '#f5f2dc' }), 1.5, 2.28, -2.0);
+addNightPointLight(1.5, 2.1, -4.6, '#fff0c8', 8);
 
-addNightPointLight(4.2, 2.2, 0.2, '#ffe4a8', 9);
-
-// 3번 출구 노란/파란 폴사인 (역 입구 바로 앞)
-const exitPole = new THREE.Group();
-exitPole.position.set(1.55, 0.14, 0.35);
-scene.add(exitPole);
-addBox(exitPole, 0.12, 2.85, 0.12, darkMetal, 0, 1.42, 0);
-const poleSignMat = new THREE.MeshLambertMaterial({ map: createExitPoleTexture() });
-addBox(exitPole, 0.62, 0.95, 0.12, [darkMetal, darkMetal, darkMetal, darkMetal, poleSignMat, poleSignMat], 0, 2.38, 0);
-
-// 경기옛길(경흥길) 안내판 & 빨간 스탬프함 (실제 망월사역 명물!)
-const trailGroup = new THREE.Group();
-trailGroup.position.set(6.75, 0.14, 0.25);
-scene.add(trailGroup);
-// 나무 안내판
-addBox(trailGroup, 0.09, 1.55, 0.09, flatMat('#6b4d38'), -0.45, 0.77, 0);
-addBox(trailGroup, 0.09, 1.55, 0.09, flatMat('#6b4d38'), 0.45, 0.77, 0);
-addBox(trailGroup, 1.12, 0.12, 0.36, flatMat('#523a29'), 0, 1.58, 0);
-addBox(trailGroup, 0.95, 0.76, 0.08, new THREE.MeshLambertMaterial({ map: createTrailBoardTexture() }), 0, 1.12, 0);
-// 빨간 스탬프함 우체통 느낌
-addBox(trailGroup, 0.1, 0.78, 0.1, flatMat('#424852'), 0.82, 0.39, 0.05);
-addBox(trailGroup, 0.32, 0.42, 0.28, flatMat('#c93d32'), 0.82, 0.92, 0.05);
-addBox(trailGroup, 0.38, 0.08, 0.34, flatMat('#8f241b'), 0.82, 1.14, 0.05);
-
-// 자전거 거치대 (역 우측 앞)
-const bikeRack = new THREE.Group();
-bikeRack.position.set(8.8, 0.14, -0.8);
-scene.add(bikeRack);
-addBox(bikeRack, 0.08, 0.06, 2.2, flatMat('#626a72'), 0, 0.03, 0);
-for (const bz of [-0.8, -0.25, 0.3, 0.85]) {
-  addBox(bikeRack, 0.55, 0.38, 0.05, flatMat('#7c848c'), 0, 0.22, bz);
+// 5-3. 1층 북쪽(왼쪽, x = -8.6 ~ -0.5): 흰색/연회색 사각 기둥 3개 콜로네이드 + 안쪽 유리 출입문!
+for (const px of [-0.9, -4.2, -7.5]) {
+  addBox(stationGroup, 0.92, 2.35, 0.92, whitePillarMat, px, 1.175, -0.46);
+  addBox(stationGroup, 0.96, 0.22, 0.96, blackBaseMat, px, 0.11, -0.46);
 }
-// 거치된 자전거 2대 (도트풍)
-for (const [bz, col] of [[-0.8, '#3b7fc4'], [0.3, '#d95b43']]) {
-  addBox(bikeRack, 0.85, 0.08, 0.08, flatMat(col), 0.1, 0.46, bz);
-  addBox(bikeRack, 0.28, 0.28, 0.06, flatMat('#2a2e33'), -0.25, 0.18, bz);
-  addBox(bikeRack, 0.28, 0.28, 0.06, flatMat('#2a2e33'), 0.42, 0.18, bz);
-  addBox(bikeRack, 0.08, 0.35, 0.32, flatMat('#363c42'), 0.36, 0.62, bz); // 핸들
-}
+// 콜로네이드 뒤쪽 오목하게 들어간 역사 출입 유리문 벽면
+addBox(stationGroup, 8.2, 2.35, 4.6, charcoalMat, -4.6, 1.175, -4.1);
+addBox(stationGroup, 2.4, 2.0, 0.12, clerestoryMat, -2.55, 1.05, -1.78);
+addBox(stationGroup, 2.4, 2.0, 0.12, clerestoryMat, -5.85, 1.05, -1.78);
+registerCollider(-9.0, -0.4, -10.5, -3.85);
+
+// 5-4. 2층 대형 시그니처: 테라코타-오렌지 격자 알루미늄 패널! (y = 2.35 ~ 4.45)
+// 메인 주황 패널 (출입구 3 ~ 남쪽 벽 위, x = -2.2 ~ 9.2)
+addBox(stationGroup, 11.4, 2.12, 6.5, [terracottaFront, terracottaFront, roofSlabMat, blackBaseMat, terracottaFront, terracottaFront],
+  3.5, 3.41, -3.2);
+// 북쪽 콜로네이드 위 주황 패널 (연회색 메탈 프레임 테두리로 감싸짐 — 실제 사진 그대로!!)
+addBox(stationGroup, 6.8, 2.16, 6.52, lightGrayFrame, -5.6, 3.41, -3.2);
+addBox(stationGroup, 6.2, 1.72, 0.08, terracottaCol, -5.6, 3.41, 0.08);
+// 수직 배수관(실버 파이프 — 실제 사진 출입구 3 왼쪽에 내려오는 배관!)
+addBox(stationGroup, 0.12, 4.5, 0.12, lightGrayFrame, -1.35, 2.25, 0.08);
+
+// 5-5. 출입구 3 포털 상단 코레일 블루 가로 간판 ("망월사 Mangwolsa | 출입구 3")
+const exit3SignMat = new THREE.MeshLambertMaterial({
+  map: createExit3FasciaTexture(),
+  emissive: '#3d7cd4',
+  emissiveIntensity: 0.16,
+});
+windowMaterials.push(exit3SignMat);
+addBox(stationGroup, 3.65, 0.52, 0.14, [darkBlueTrim, darkBlueTrim, darkBlueTrim, darkBlueTrim, exit3SignMat, darkBlueTrim],
+  1.5, 2.22, 0.06);
+
+// 5-6. 포털 바로 우측 차콜 벽면 파란 사각 표지판 ("망월사역 입구")
+const plaqueMat = new THREE.MeshLambertMaterial({ map: createEntrancePlaqueTexture() });
+addBox(stationGroup, 0.88, 0.6, 0.06, [darkBlueTrim, darkBlueTrim, darkBlueTrim, darkBlueTrim, plaqueMat, darkBlueTrim],
+  4.1, 1.52, 0.04);
+
+// 5-7. 상부 연속 가로 클레어스토리 유리창 띠 (y = 4.45 ~ 5.15)
+addBox(stationGroup, 18.2, 0.68, 6.2, [clerestoryMat, clerestoryMat, roofSlabMat, darkBlueTrim, clerestoryMat, clerestoryMat],
+  0.1, 4.8, -3.2);
+
+// 5-8. 최상부 연한 민트그레이 세로 골함석 + 짙은 파란 지붕 처마(파시아) + 경사 지붕
+addBox(stationGroup, 18.3, 0.82, 6.3, [mintCorrugated, mintCorrugated, roofSlabMat, darkBlueTrim, mintCorrugated, mintCorrugated],
+  0.1, 5.55, -3.2);
+addBox(stationGroup, 18.5, 0.24, 6.6, darkBlueTrim, 0.1, 6.06, -3.2);
+
+// 5-9. 남쪽 날개 (출입구 4 방면, x = 9.2 ~ 14.5): 2층 청록 유리 커튼월 + 실버 멀리온!
+addBox(stationGroup, 5.3, 5.4, 6.4, [curtainWallMat, curtainWallMat, roofSlabMat, darkBlueTrim, curtainWallMat, curtainWallMat],
+  11.85, 2.7, -3.2);
+addBox(stationGroup, 5.4, 0.26, 6.6, lightGrayFrame, 11.85, 5.5, -3.2);
+registerCollider(9.2, 14.8, -10.5, -3.85);
+
+// 5-10. 실제 로드뷰 사진 명물: "망월사역 입구" 아래 주차된 빨간 배달통 검은 스쿠터!!
+const scooter = new THREE.Group();
+scooter.position.set(4.85, 0.14, -3.52);
+scooter.rotation.y = -0.22;
+scene.add(scooter);
+// 차체(검정) + 바퀴 2개 + 핸들 + 빨간 대형 배달통!
+addBox(scooter, 1.05, 0.34, 0.36, flatMat('#22262b'), 0, 0.34, 0);
+addBox(scooter, 0.34, 0.34, 0.14, flatMat('#16191d'), -0.38, 0.17, 0);
+addBox(scooter, 0.34, 0.34, 0.14, flatMat('#16191d'), 0.38, 0.17, 0);
+addBox(scooter, 0.14, 0.56, 0.44, flatMat('#262b30'), -0.36, 0.68, 0); // 앞 프론트/핸들
+addBox(scooter, 0.48, 0.44, 0.42, flatMat('#c92a2a'), 0.36, 0.72, 0); // 선명한 빨간 배달통!
+addBox(scooter, 0.5, 0.06, 0.44, flatMat('#9c1e1e'), 0.36, 0.96, 0);
+
+// 통로 너머 동쪽 평화로에 주차된 승용차 1대 (실제 사진에서 통로 안쪽으로 살짝 보임!)
+const farCar = new THREE.Group();
+farCar.position.set(1.8, 0.04, -12.2);
+scene.add(farCar);
+addBox(farCar, 1.3, 0.55, 2.4, flatMat('#c8c4bc'), 0, 0.42, 0);
+addBox(farCar, 1.15, 0.42, 1.25, flatMat('#425160'), 0, 0.88, -0.1);
 
 // =========================================================
-// 7. 건물 2: 『24H 망월 편의점』 + 2F 『망월 스터디카페』 (중앙-좌, x = -2.0)
+// 6. 고가 선로 & 지붕 너머를 달리는 1호선 코레일 전철 + 가선주
 // =========================================================
-const convGroup = new THREE.Group();
-convGroup.position.set(-2.0, 0.14, -2.55);
-scene.add(convGroup);
-registerCollider(-4.4, 0.4, -4.6, 0.25);
-
-const cW = 4.6, cD = 3.7, cH1 = 2.3, cH2 = 1.85;
-const creamWall = new THREE.MeshLambertMaterial({ map: createCreamTileWallTexture(3, 1) });
-const brickWall = new THREE.MeshLambertMaterial({ map: createBrickWallTexture(3, 1) });
-const greenRoof = new THREE.MeshLambertMaterial({ map: createGreenRoofTexture(2, 2) });
-
-// 1층 크림 타일
-addBox(convGroup, cW, cH1, cD, creamWall, 0, cH1 / 2, 0);
-addBox(convGroup, cW + 0.12, 0.14, cD + 0.12, darkMetal, 0, cH1 + 0.04, 0);
-// 2층 적벽돌 + 초록 우레탄 옥상!
-addBox(convGroup, cW - 0.04, cH2, cD - 0.04, [brickWall, brickWall, greenRoof, darkMetal, brickWall, brickWall],
-  0, cH1 + cH2 / 2, 0);
-
-// 옥상 난간 + 한국 아파트/상가 상징 스테인리스 물탱크 + 환풍기!
-const cTop = cH1 + cH2;
-const capCream = flatMat('#d9d2c5');
-addBox(convGroup, cW + 0.1, 0.24, 0.14, capCream, 0, cTop + 0.12, cD / 2 - 0.04);
-addBox(convGroup, cW + 0.1, 0.24, 0.14, capCream, 0, cTop + 0.12, -cD / 2 + 0.04);
-addBox(convGroup, 0.14, 0.24, cD + 0.1, capCream, cW / 2 - 0.04, cTop + 0.12, 0);
-addBox(convGroup, 0.14, 0.24, cD + 0.1, capCream, -cW / 2 + 0.04, cTop + 0.12, 0);
-
-// 스테인리스 물탱크 (원통)
-const tank = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.46, 0.46, 0.95, 10),
-  flatMat('#cfd6de')
+const railDeckY = 4.6;
+const trackTex = createRailTrackTexture(22, 1);
+const trackMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(42, 2.2),
+  new THREE.MeshLambertMaterial({ map: trackTex })
 );
-tank.position.set(-1.1, cTop + 0.56, -0.7);
-tank.castShadow = true;
-convGroup.add(tank);
-addBox(convGroup, 0.85, 0.16, 0.85, flatMat('#687078'), -1.1, cTop + 0.08, -0.7);
+trackMesh.rotation.x = -Math.PI / 2;
+trackMesh.position.set(0, railDeckY, -8.8);
+scene.add(trackMesh);
+addBox(scene, 42, 0.5, 2.8, flatMat('#8a9099'), 0, railDeckY - 0.26, -8.8);
 
-// 1층 편의점 간판 & 쇼윈도 & 자동문
-const convSignMat = new THREE.MeshLambertMaterial({
-  map: createConvenienceSignTexture(),
-  emissive: '#ffffff',
-  emissiveIntensity: 0.14,
-});
-const convWinMat = new THREE.MeshLambertMaterial({
-  map: createConvenienceWindowTexture(false),
-  emissive: '#fff0c4',
-  emissiveIntensity: 0.28,
-});
-const convDoorMat = new THREE.MeshLambertMaterial({
-  map: createConvenienceWindowTexture(true),
-  emissive: '#fff0c4',
-  emissiveIntensity: 0.28,
-});
-windowMaterials.push(convSignMat, convWinMat, convDoorMat);
-
-addBox(convGroup, cW + 0.08, 0.72, 0.16, [darkMetal, darkMetal, darkMetal, darkMetal, convSignMat, darkMetal],
-  0, 2.08, cD / 2 + 0.08);
-addBox(convGroup, 1.6, 1.65, 0.1, convDoorMat, 0.95, 0.85, cD / 2 + 0.01);
-addBox(convGroup, 2.1, 1.45, 0.1, convWinMat, -1.05, 0.95, cD / 2 + 0.01);
-
-// 2층 스터디카페 간판 & 창문
-const studySignMat = new THREE.MeshLambertMaterial({ map: createStudyCafeSignTexture() });
-const upperWinMat = new THREE.MeshLambertMaterial({
-  map: createUpperWindowTexture(),
-  emissive: '#ffe099',
-  emissiveIntensity: 0.14,
-});
-windowMaterials.push(upperWinMat);
-addBox(convGroup, 3.9, 0.55, 0.12, studySignMat, 0, cH1 + 1.52, cD / 2 + 0.06);
-addBox(convGroup, 1.45, 0.88, 0.1, upperWinMat, -1.05, cH1 + 0.75, cD / 2 + 0.01);
-addBox(convGroup, 1.45, 0.88, 0.1, upperWinMat, 1.05, cH1 + 0.75, cD / 2 + 0.01);
-
-// 편의점 앞 파라솔 야외 테이블 + 플라스틱 의자 2개 + 빨간 아이스크림 냉동고!
-const paraGroup = new THREE.Group();
-paraGroup.position.set(-1.35, 0, cD / 2 + 1.05);
-convGroup.add(paraGroup);
-// 하얀 테이블 + 파라솔 기둥 + 보라/연두 파라솔
-addBox(paraGroup, 0.88, 0.06, 0.88, flatMat('#eef0f2'), 0, 0.58, 0);
-addBox(paraGroup, 0.1, 0.58, 0.1, flatMat('#c4c8cf'), 0, 0.29, 0);
-addBox(paraGroup, 0.07, 1.65, 0.07, flatMat('#b8bec7'), 0, 1.35, 0);
-const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.36, 6), flatMat('#5e3c99'));
-canopy.position.set(0, 2.18, 0);
-canopy.castShadow = true;
-paraGroup.add(canopy);
-// 플라스틱 의자 2개
-for (const cx of [-0.62, 0.62]) {
-  addBox(paraGroup, 0.34, 0.06, 0.34, flatMat('#e6e9ed'), cx, 0.34, 0.1);
-  addBox(paraGroup, 0.3, 0.34, 0.3, flatMat('#d4d8de'), cx, 0.17, 0.1);
+// 가선주(전철 기둥)
+for (const gx of [-10, -2, 6, 14]) {
+  addBox(scene, 0.16, 4.2, 0.16, flatMat('#68707a'), gx, railDeckY + 2.1, -10.1);
+  addBox(scene, 0.1, 0.1, 3.2, flatMat('#68707a'), gx, railDeckY + 3.9, -8.6);
 }
-// 빨간 아이스크림 냉동고 (매장 벽 앞)
-addBox(convGroup, 0.85, 0.66, 0.52, flatMat('#d94a3d'), -0.05, 0.33, cD / 2 + 0.36);
-addBox(convGroup, 0.87, 0.08, 0.54, flatMat('#f2f4f7'), -0.05, 0.68, cD / 2 + 0.36);
 
-addNightPointLight(-2.0, 1.8, 0.2, '#fff0c2', 7.5);
-
-// =========================================================
-// 8. 건물 3: 『호원 떡볶이·김밥』 + 2F 『신한 복사·제본』 (왼쪽, x = -7.1)
-// =========================================================
-const bunsikGroup = new THREE.Group();
-bunsikGroup.position.set(-7.1, 0.14, -2.55);
-scene.add(bunsikGroup);
-registerCollider(-9.6, -4.6, -4.6, 0.25);
-
-const bW = 4.7, bD = 3.7, bH1 = 2.25, bH2 = 1.75;
-addBox(bunsikGroup, bW, bH1, bD, brickWall, 0, bH1 / 2, 0);
-addBox(bunsikGroup, bW + 0.12, 0.14, bD + 0.12, darkMetal, 0, bH1 + 0.04, 0);
-addBox(bunsikGroup, bW - 0.04, bH2, bD - 0.04, [creamWall, creamWall, greenRoof, darkMetal, creamWall, creamWall],
-  0, bH1 + bH2 / 2, 0);
-
-// 초록 옥상 난간
-const bTop = bH1 + bH2;
-addBox(bunsikGroup, bW + 0.08, 0.22, 0.14, flatMat('#c9c3b8'), 0, bTop + 0.11, bD / 2 - 0.04);
-addBox(bunsikGroup, bW + 0.08, 0.22, 0.14, flatMat('#c9c3b8'), 0, bTop + 0.11, -bD / 2 + 0.04);
-addBox(bunsikGroup, 0.14, 0.22, bD + 0.08, flatMat('#c9c3b8'), bW / 2 - 0.04, bTop + 0.11, 0);
-addBox(bunsikGroup, 0.14, 0.22, bD + 0.08, flatMat('#c9c3b8'), -bW / 2 + 0.04, bTop + 0.11, 0);
-
-// 분식집 간판 + 빨간 경사 어닝 + 따뜻한 쇼윈도
-const bunsikSignMat = new THREE.MeshLambertMaterial({
-  map: createBunsikSignTexture(),
-  emissive: '#ffdca8',
-  emissiveIntensity: 0.14,
-});
-const bunsikWinMat = new THREE.MeshLambertMaterial({
-  map: createBunsikWindowTexture(),
-  emissive: '#ffcf70',
-  emissiveIntensity: 0.3,
-});
-windowMaterials.push(bunsikSignMat, bunsikWinMat);
-
-addBox(bunsikGroup, bW + 0.08, 0.72, 0.16, [darkMetal, darkMetal, darkMetal, darkMetal, bunsikSignMat, darkMetal],
-  0, 2.02, bD / 2 + 0.08);
-addBox(bunsikGroup, 2.4, 1.45, 0.1, bunsikWinMat, -0.45, 0.92, bD / 2 + 0.01);
-addBox(bunsikGroup, 1.25, 1.72, 0.1, convDoorMat, 1.48, 0.88, bD / 2 + 0.01);
-
-// 빨간 분식집 차양(어닝)
-const bAwning = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.85), flatMat('#cf4636'));
-bAwning.position.set(-0.35, 1.72, bD / 2 + 0.42);
-bAwning.rotation.x = 0.3;
-bAwning.castShadow = true;
-bunsikGroup.add(bAwning);
-addBox(bunsikGroup, 3.2, 0.16, 0.06, flatMat('#f2c744'), -0.35, 1.52, bD / 2 + 0.82);
-
-// 2층 복사·제본 간판 & 창문
-const copySignMat = new THREE.MeshLambertMaterial({ map: createCopyShopSignTexture() });
-addBox(bunsikGroup, 4.0, 0.55, 0.12, copySignMat, 0, bH1 + 1.42, bD / 2 + 0.06);
-addBox(bunsikGroup, 1.4, 0.85, 0.1, upperWinMat, -1.05, bH1 + 0.68, bD / 2 + 0.01);
-addBox(bunsikGroup, 1.4, 0.85, 0.1, upperWinMat, 1.05, bH1 + 0.68, bD / 2 + 0.01);
-
-// 분식집 바깥 소품 (오뎅/떡볶이 가판 매대 + 플라스틱 상자 스택 + 에어컨 실외기 + 파란 쓰레기통)
-addBox(bunsikGroup, 1.4, 0.72, 0.56, flatMat('#d4cdc2'), -0.75, 0.36, bD / 2 + 0.42);
-addBox(bunsikGroup, 0.55, 0.12, 0.42, flatMat('#d94636'), -1.05, 0.78, bD / 2 + 0.42); // 떡볶이 판
-addBox(bunsikGroup, 0.52, 0.14, 0.42, flatMat('#cfd6de'), -0.42, 0.79, bD / 2 + 0.42); // 어묵통
-// 음료수 플라스틱 상자
-addBox(bunsikGroup, 0.48, 0.32, 0.36, flatMat('#d64e44'), -1.85, 0.16, bD / 2 + 0.42);
-addBox(bunsikGroup, 0.48, 0.32, 0.36, flatMat('#f2c744'), -1.82, 0.48, bD / 2 + 0.4);
-// 에어컨 실외기 (건물 사이 골목)
-const acFrontMat = new THREE.MeshLambertMaterial({ map: createACFrontTexture() });
-const acBodyMat = flatMat('#d4d2ca');
-addBox(bunsikGroup, 0.72, 0.55, 0.42, [acBodyMat, acBodyMat, acBodyMat, acBodyMat, acFrontMat, acBodyMat],
-  2.05, 0.28, bD / 2 + 0.25);
-
-addNightPointLight(-7.1, 1.8, 0.2, '#ffd080', 7.5);
+// 1호선 코레일 전철 (4량 편성 — 지붕 너머 상부 승강장에 진입·정차·출발!)
+const trainGroup = new THREE.Group();
+trainGroup.position.set(-22, railDeckY + 0.04, -8.6);
+scene.add(trainGroup);
+const carLen = 3.5, carGap = 0.22;
+for (let i = 0; i < 4; i++) {
+  const cx = (i - 1.5) * (carLen + carGap);
+  addBox(trainGroup, carLen, 1.45, 1.1, flatMat('#e8edf2'), cx, 0.82, 0);
+  addBox(trainGroup, carLen - 0.1, 0.14, 0.96, flatMat('#a3aab3'), cx, 1.6, 0);
+  addBox(trainGroup, carLen + 0.03, 0.24, 1.13, flatMat('#12468a'), cx, 0.54, 0);
+  addBox(trainGroup, carLen + 0.03, 0.08, 1.13, flatMat('#d93829'), cx, 0.4, 0);
+  for (const wx of [-1.05, -0.35, 0.35, 1.05]) {
+    addBox(trainGroup, 0.52, 0.44, 1.14, flatMat('#425b73'), cx + wx, 1.06, 0);
+  }
+}
 
 // =========================================================
-// 9. 거리 소품: 버스 정류장, 가로수, 보행자 신호등, 가로등
+// 7. 실제 로드뷰 가로시설물 (불법주정차 단속 LED 갠트리, 전봇대+변압기, 표지판, 관목 화단, 가로수 열)
 // =========================================================
-// 의정부 시내버스 정류장 ("망월사역·신한대", x = 6.2, z = 1.65)
-const busStop = new THREE.Group();
-busStop.position.set(6.4, 0.14, 1.62);
-scene.add(busStop);
-registerCollider(4.9, 7.9, 1.2, 2.05);
+// 7-1. 검은색 "불법주정차 단속지역" 녹색 LED 갠트리 + CCTV! (사진 왼쪽 핵심 랜드마크!)
+const gantryGroup = new THREE.Group();
+gantryGroup.position.set(-5.8, 0.14, 1.05);
+scene.add(gantryGroup);
+addBox(gantryGroup, 0.22, 4.45, 0.22, flatMat('#2a3036'), 0, 2.22, 0);
+addBox(gantryGroup, 0.16, 0.18, 4.2, flatMat('#2a3036'), 0, 4.3, 2.05); // 도로 위로 뻗는 암
+const ledMat = new THREE.MeshBasicMaterial({ map: createLedGantryTexture() });
+addBox(gantryGroup, 0.16, 0.46, 2.45, [ledMat, ledMat, flatMat('#1a1f24'), flatMat('#1a1f24'), flatMat('#1a1f24'), flatMat('#1a1f24')],
+  0, 3.92, 2.4);
+// CCTV 카메라
+addBox(gantryGroup, 0.28, 0.2, 0.22, flatMat('#dce0e6'), 0.14, 4.08, 3.85);
 
-addBox(busStop, 2.8, 0.12, 1.05, flatMat('#2a4d7a'), 0, 2.15, 0);
-addBox(busStop, 2.4, 0.48, 0.12, new THREE.MeshLambertMaterial({ map: createBusShelterSignTexture() }), 0, 2.38, 0.48);
-addBox(busStop, 0.1, 2.15, 0.1, flatMat('#424c57'), -1.25, 1.08, -0.35);
-addBox(busStop, 0.1, 2.15, 0.1, flatMat('#424c57'), 1.25, 1.08, -0.35);
-addBox(busStop, 2.4, 1.45, 0.06, new THREE.MeshLambertMaterial({ color: '#a8cbe6', transparent: true, opacity: 0.45 }), 0, 1.22, -0.35);
-// 벤치
-addBox(busStop, 1.65, 0.08, 0.4, flatMat('#b88958'), 0, 0.45, -0.05);
-addBox(busStop, 0.1, 0.45, 0.34, flatMat('#464e56'), -0.68, 0.22, -0.05);
-addBox(busStop, 0.1, 0.45, 0.34, flatMat('#464e56'), 0.68, 0.22, -0.05);
+// 7-2. 전봇대 + 변압기 3통 + 가로등 + 횡단보도/과속방지턱 표지판 (사진 왼쪽-중앙!)
+const poleGroup = new THREE.Group();
+poleGroup.position.set(-4.35, 0.14, 0.85);
+scene.add(poleGroup);
+// 전봇대(노란-검정 위험 띠 하단)
+addBox(poleGroup, 0.24, 5.8, 0.24, flatMat('#5e6268'), 0, 2.9, 0);
+addBox(poleGroup, 0.27, 0.8, 0.27, flatMat('#e5c038'), 0, 0.85, 0);
+addBox(poleGroup, 0.28, 0.16, 0.28, flatMat('#22262b'), 0, 0.65, 0);
+addBox(poleGroup, 0.28, 0.16, 0.28, flatMat('#22262b'), 0, 1.0, 0);
+// 주상 변압기 3통
+for (const [tx, tz] of [[-0.36, 0], [0.36, 0], [0, -0.36]]) {
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.62, 8), flatMat('#b8bec6'));
+  tr.position.set(tx, 4.75, tz);
+  tr.castShadow = true;
+  poleGroup.add(tr);
+}
+// 가로등 팔
+addBox(poleGroup, 0.1, 0.1, 1.5, flatMat('#40464e'), 0, 4.9, 0.7);
+const lampBulb = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd266', emissiveIntensity: 0.3 });
+windowMaterials.push(lampBulb);
+addBox(poleGroup, 0.28, 0.12, 0.36, lampBulb, 0, 4.82, 1.42);
+addNightPointLight(-4.35, 4.5, 2.2, '#ffd67a', 9);
 
-// 도트풍 가로수 헬퍼
+// 횡단보도(파랑) + 과속방지턱(노랑/빨강) 이중 표지판 기둥
+const signPost = new THREE.Group();
+signPost.position.set(-3.45, 0.14, 0.95);
+scene.add(signPost);
+addBox(signPost, 0.09, 2.75, 0.09, flatMat('#3c4248'), 0, 1.38, 0);
+const cwSignMat = new THREE.MeshLambertMaterial({ map: createCrosswalkSignTexture() });
+const bpSignMat = new THREE.MeshLambertMaterial({ map: createBumpSignTexture() });
+addBox(signPost, 0.06, 0.52, 0.52, [cwSignMat, cwSignMat, darkBlueTrim, darkBlueTrim, darkBlueTrim, darkBlueTrim], 0, 2.52, 0);
+addBox(signPost, 0.06, 0.52, 0.52, [bpSignMat, bpSignMat, darkBlueTrim, darkBlueTrim, darkBlueTrim, darkBlueTrim], 0, 1.94, 0);
+
+// 7-3. 연석 옆 낮은 관목 화단 2개 + 북쪽 가로수 줄지어 선 길 (실제 사진 왼쪽!)
+for (const bx of [-7.6, -9.8]) {
+  addBox(envGroup, 1.45, 0.24, 0.65, flatMat('#8a8e96'), bx, 0.26, 0.95);
+  addBox(envGroup, 1.32, 0.42, 0.55, flatMat('#4e8a38'), bx, 0.52, 0.95);
+  addBox(envGroup, 1.05, 0.24, 0.44, flatMat('#64a348'), bx + 0.05, 0.76, 0.95);
+}
+
 function addTree(x, z, scale = 1.0) {
   const g = new THREE.Group();
   g.position.set(x, 0.14, z);
-  // 화단 테두리
-  addBox(g, 0.95, 0.12, 0.95, flatMat('#7c8088'), 0, 0.06, 0);
-  addBox(g, 0.78, 0.13, 0.78, flatMat('#6e533e'), 0, 0.07, 0);
-  // 나무 기둥
-  addBox(g, 0.24 * scale, 1.35 * scale, 0.24 * scale, flatMat('#6b4c35'), 0, 0.7 * scale, 0);
-  // 풍성한 3단 도트 수관
-  addBox(g, 1.45 * scale, 0.95 * scale, 1.45 * scale, flatMat('#55993b'), 0, 1.75 * scale, 0);
-  addBox(g, 1.15 * scale, 0.75 * scale, 1.15 * scale, flatMat('#6db348'), 0.15, 2.25 * scale, 0.1);
-  addBox(g, 0.8 * scale, 0.5 * scale, 0.8 * scale, flatMat('#84c756'), -0.1, 2.62 * scale, -0.05);
+  addBox(g, 0.95, 0.1, 0.95, flatMat('#7c8088'), 0, 0.05, 0);
+  addBox(g, 0.24 * scale, 1.45 * scale, 0.24 * scale, flatMat('#684a34'), 0, 0.72 * scale, 0);
+  addBox(g, 1.65 * scale, 1.0 * scale, 1.65 * scale, flatMat('#458234'), 0, 1.85 * scale, 0);
+  addBox(g, 1.3 * scale, 0.78 * scale, 1.3 * scale, flatMat('#5c9c42'), 0.12, 2.38 * scale, 0.08);
+  addBox(g, 0.9 * scale, 0.52 * scale, 0.9 * scale, flatMat('#74b552'), -0.08, 2.75 * scale, -0.05);
   scene.add(g);
 }
-addTree(-4.5, 1.75, 0.95);
-addTree(-9.6, 1.75, 1.0);
-addTree(9.6, 1.75, 1.05);
-addTree(-1.8, 7.6, 1.05);
-addTree(7.4, 7.6, 1.0);
+// 북쪽 가로수 열 (사진 왼쪽 배경!)
+addTree(-8.4, -0.35, 1.05);
+addTree(-11.2, -0.35, 1.1);
+addTree(-14.0, -0.35, 1.05);
+// 서쪽 보도 가로수
+addTree(-5.2, 6.75, 0.95);
+addTree(4.3, 6.75, 0.95);
 
-// 보행자 신호등 (횡단보도 양쪽 — 초록/빨강 불빛 자동 전환!)
-const signalLights = [];
-function addTrafficLight(x, z, rotY) {
-  const g = new THREE.Group();
-  g.position.set(x, 0.14, z);
-  g.rotation.y = rotY;
-  addBox(g, 0.12, 2.9, 0.12, flatMat('#424a52'), 0, 1.45, 0);
-  addBox(g, 0.34, 0.76, 0.24, flatMat('#293038'), 0, 2.52, 0.08);
-  const redMat = new THREE.MeshBasicMaterial({ color: '#451c1c' });
-  const greenMat = new THREE.MeshBasicMaterial({ color: '#38e878' });
-  addBox(g, 0.18, 0.18, 0.06, redMat, 0, 2.68, 0.2);
-  addBox(g, 0.18, 0.18, 0.06, greenMat, 0, 2.36, 0.2);
-  scene.add(g);
-  signalLights.push({ redMat, greenMat });
+// =========================================================
+// 8. 호암로 맞은편 실제 건물들 (서쪽, z = +7.5 ~ +11.8)
+//    ※ "역사 정면" 시점에서 호암로를 가리지 않게 카메라 방향에 따라 자동 투명도 또는 적정 스케일 유지!
+// =========================================================
+const westBuildings = new THREE.Group();
+scene.add(westBuildings);
+
+const winMat = new THREE.MeshLambertMaterial({
+  map: createWindowTexture(),
+  emissive: '#ffdf99',
+  emissiveIntensity: 0.14,
+});
+windowMaterials.push(winMat);
+
+// 8-1. 추산그랑빌 (북서쪽, x = -8.8, z = 9.4): 1층 필로티 주차장 + 2~4층 주황벽돌 + 크림 코너 콰인!
+const chusan = new THREE.Group();
+chusan.position.set(-8.6, 0.14, 9.6);
+westBuildings.add(chusan);
+registerCollider(-11.4, -5.8, 7.6, 11.6);
+
+const chBrick = new THREE.MeshLambertMaterial({ map: createChusanBrickTexture(3, 2) });
+const creamQuoin = flatMat('#e6dfd0');
+// 1층 필로티 기둥 4개 + 안쪽 어두운 주차공간
+for (const [cx, cz] of [[-2.3, -1.6], [2.3, -1.6], [-2.3, 1.6], [2.3, 1.6]]) {
+  addBox(chusan, 0.55, 2.0, 0.55, flatMat('#c4c7cc'), cx, 1.0, cz);
 }
-addTrafficLight(1.15, 2.1, 0);
-addTrafficLight(4.05, 6.75, Math.PI);
+addBox(chusan, 4.2, 1.9, 2.6, flatMat('#363a40'), 0, 0.95, 0.2);
+// 2~3층 주황벽돌 + 양쪽 크림 코너 콰인 장식
+addBox(chusan, 5.2, 3.2, 3.8, chBrick, 0, 3.6, 0);
+addBox(chusan, 0.45, 3.24, 3.88, creamQuoin, -2.45, 3.6, 0);
+addBox(chusan, 0.45, 3.24, 3.88, creamQuoin, 2.45, 3.6, 0);
+addBox(chusan, 5.3, 0.25, 3.9, creamQuoin, 0, 5.25, 0);
+// 창문 (-Z 호암로 정면)
+addBox(chusan, 1.35, 0.85, 0.1, winMat, -1.0, 3.0, -1.92);
+addBox(chusan, 1.35, 0.85, 0.1, winMat, 1.0, 3.0, -1.92);
+addBox(chusan, 1.35, 0.85, 0.1, winMat, -1.0, 4.3, -1.92);
+addBox(chusan, 1.35, 0.85, 0.1, winMat, 1.0, 4.3, -1.92);
 
-// 가로등 (밤에 은은한 노란 불빛!)
-function addStreetLamp(x, z) {
-  const g = new THREE.Group();
-  g.position.set(x, 0.14, z);
-  addBox(g, 0.11, 3.6, 0.11, flatMat('#4a535e'), 0, 1.8, 0);
-  addBox(g, 0.1, 0.1, 0.75, flatMat('#4a535e'), 0, 3.55, 0.32);
-  const bulbMat = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffcf66', emissiveIntensity: 0.3 });
-  windowMaterials.push(bulbMat);
-  addBox(g, 0.26, 0.12, 0.32, bulbMat, 0, 3.48, 0.62);
-  scene.add(g);
-  addNightPointLight(x, 3.3, z + 0.6, '#ffcf70', 7);
+// 8-2. 양우내안애 팰리스 (서쪽 정면, x = 0.8, z = 9.7):
+//      베이지 석재 외벽 + 1층 코너 실제 [BROTHER Café] PC + 초록 캐노피 크로스핏 이가 + 양우 부동산!
+const yangwoo = new THREE.Group();
+yangwoo.position.set(0.8, 0.14, 9.7);
+westBuildings.add(yangwoo);
+registerCollider(-2.6, 4.2, 7.6, 11.8);
+
+const beigeStone = new THREE.MeshLambertMaterial({ map: createBeigeStoneTexture(4, 3) });
+// 본체 (1층 상가 + 상부 베이지 오피스텔 — 디오라마 시야 균형상 3층 규모로 모델링)
+addBox(yangwoo, 6.6, 4.6, 3.8, beigeStone, 0, 2.3, 0);
+addBox(yangwoo, 6.72, 0.22, 3.92, flatMat('#bfb6a4'), 0, 4.66, 0);
+
+// 1층 코너 실제 간판: [BROTHER Café] PC (검정 + 금색 테두리, 호암로 쪽 -Z 및 코너 +X)
+const pcSignMat = new THREE.MeshLambertMaterial({
+  map: createBrotherPcSignTexture(),
+  emissive: '#ffd25a',
+  emissiveIntensity: 0.18,
+});
+windowMaterials.push(pcSignMat);
+addBox(yangwoo, 4.2, 0.68, 0.14, [blackBaseMat, blackBaseMat, blackBaseMat, blackBaseMat, blackBaseMat, pcSignMat],
+  1.1, 1.98, -1.94);
+// 1층 쇼윈도
+addBox(yangwoo, 3.6, 1.35, 0.1, winMat, 1.1, 0.82, -1.91);
+// 상부 주거 창문
+for (const wy of [2.95, 3.95]) {
+  for (const wx of [-2.0, 0.0, 2.0]) {
+    addBox(yangwoo, 1.3, 0.72, 0.1, winMat, wx, wy, -1.91);
+  }
 }
-addStreetLamp(-0.3, 2.05);
-addStreetLamp(4.5, 2.05);
+
+// 1층 코너 실제 간판 2: 크로스핏 이가 (반투명 초록 캐노피 + 초록 데칼, 동남 모서리)
+const greenCanopyMat = new THREE.MeshLambertMaterial({ color: '#45a86b', transparent: true, opacity: 0.72 });
+addBox(yangwoo, 1.25, 0.1, 1.6, greenCanopyMat, 3.7, 1.65, -0.7);
+addBox(yangwoo, 0.08, 1.65, 0.08, flatMat('#3c444d'), 4.28, 0.82, -1.45);
+addBox(yangwoo, 0.08, 1.65, 0.08, flatMat('#3c444d'), 4.28, 0.82, 0.05);
+const cfSignMat = new THREE.MeshLambertMaterial({ map: createCrossfitSignTexture() });
+addBox(yangwoo, 0.1, 0.45, 1.45, [cfSignMat, cfSignMat, blackBaseMat, blackBaseMat, blackBaseMat, blackBaseMat],
+  3.32, 1.1, -0.7);
+
+// 1층 코너 실제 간판 3: 양우 부동산 세로 흰/빨강 간판 (철제 기둥에 부착!)
+const realtyMat = new THREE.MeshLambertMaterial({ map: createYangwooRealtyTexture() });
+addBox(yangwoo, 0.44, 1.32, 0.08, [blackBaseMat, blackBaseMat, blackBaseMat, blackBaseMat, realtyMat, realtyMat],
+  3.85, 1.18, -1.5);
+
+// 북쪽 끝 노란 주차장 차단기 암 (실제 로드뷰!)
+addBox(yangwoo, 0.24, 0.78, 0.24, flatMat('#d49a2a'), -3.65, 0.39, -1.65);
+addBox(yangwoo, 1.45, 0.08, 0.08, flatMat('#f2ca38'), -4.35, 0.65, -1.65);
+
+// 코너 흰색 '강설용' 제설함
+addBox(envGroup, 0.55, 0.46, 0.42, flatMat('#eceee8'), 4.75, 0.37, 7.15);
+
+// 8-3. 신한대학교 벧엘관 (호암로109번길 남쪽 코너, x = 10.6, z = 9.7): 연회색 석재 + 아치형 청록 유리창!
+const bethel = new THREE.Group();
+bethel.position.set(10.6, 0.14, 9.7);
+westBuildings.add(bethel);
+registerCollider(7.8, 13.4, 7.6, 11.8);
+
+const bethelWall = new THREE.MeshLambertMaterial({ map: createBethelWallTexture(3, 2) });
+addBox(bethel, 5.4, 5.2, 3.8, bethelWall, 0, 2.6, 0);
+addBox(bethel, 5.5, 0.24, 3.9, flatMat('#b4b8bf'), 0, 5.26, 0);
+// 코너 수직 청록 유리 커튼월 타워
+addBox(bethel, 1.25, 5.4, 1.25, curtainWallMat, -2.25, 2.7, -1.45);
 
 // =========================================================
-// 10. 건너편 『신한대학교 정문』 & 캠퍼스 입구 (남쪽, z = 7.2)
-// =========================================================
-const shinhanGroup = new THREE.Group();
-shinhanGroup.position.set(2.6, 0.14, 7.5);
-scene.add(shinhanGroup);
-
-// 화강암 정문 기둥 2개 + 남색/금색 현판
-const graniteMat = flatMat('#d4cfc7');
-const graniteCap = flatMat('#8a857e');
-addBox(shinhanGroup, 1.1, 2.45, 0.9, graniteMat, -2.15, 1.22, 0);
-addBox(shinhanGroup, 1.24, 0.18, 1.04, graniteCap, -2.15, 2.52, 0);
-addBox(shinhanGroup, 1.1, 2.45, 0.9, graniteMat, 2.15, 1.22, 0);
-addBox(shinhanGroup, 1.24, 0.18, 1.04, graniteCap, 2.15, 2.52, 0);
-
-// 왼쪽 기둥 정면 + 오른쪽 기둥에 신한대학교 현판
-const shinhanSignMat = new THREE.MeshLambertMaterial({ map: createShinhanGateTexture() });
-addBox(shinhanGroup, 2.2, 0.66, 0.14, shinhanSignMat, -2.15, 1.52, -0.48);
-// 양옆 낮은 캠퍼스 담장 + 잔디 화단
-addBox(shinhanGroup, 4.2, 0.72, 0.36, graniteMat, -4.8, 0.36, 0.1);
-addBox(shinhanGroup, 4.2, 0.72, 0.36, graniteMat, 4.8, 0.36, 0.1);
-// 정문 경비실 부스
-addBox(shinhanGroup, 1.55, 1.95, 1.45, flatMat('#d8dfe6'), 3.65, 0.98, 1.05);
-addBox(shinhanGroup, 1.72, 0.16, 1.62, flatMat('#183668'), 3.65, 2.02, 1.05);
-addBox(shinhanGroup, 1.1, 0.85, 0.1, upperWinMat, 3.65, 1.22, 0.31);
-
-registerCollider(-0.2, 1.1, 7.0, 8.1);
-registerCollider(4.1, 7.2, 7.0, 9.4);
-
-// =========================================================
-// 11. 도로를 지나는 의정부 시내버스 (초록/파랑 도트 버스)
+// 9. 호암로를 달리는 의정부 시내버스 (초록색 경기버스)
 // =========================================================
 const busGroup = new THREE.Group();
-busGroup.position.set(-18, 0.04, 5.3);
+busGroup.position.set(-16, 0.04, 4.75);
 scene.add(busGroup);
 
-addBox(busGroup, 3.8, 1.42, 1.28, flatMat('#eef2f0'), 0, 0.94, 0);
-addBox(busGroup, 3.84, 0.52, 1.31, flatMat('#3c9957'), 0, 0.56, 0); // 경기/의정부 초록 시내버스 띠!
-addBox(busGroup, 3.6, 0.16, 1.08, flatMat('#cfd6db'), 0, 1.7, 0);
-addBox(busGroup, 0.95, 0.12, 0.72, flatMat('#aeb7be'), 0.2, 1.82, 0); // 버스 에어컨
-for (const wx of [-1.2, -0.4, 0.4, 1.25]) {
-  addBox(busGroup, 0.65, 0.48, 1.32, flatMat('#364b5e'), wx, 1.18, 0);
+addBox(busGroup, 3.7, 1.4, 1.26, flatMat('#eef2f0'), 0, 0.92, 0);
+addBox(busGroup, 3.74, 0.5, 1.29, flatMat('#3c9957'), 0, 0.55, 0);
+addBox(busGroup, 3.5, 0.16, 1.06, flatMat('#cfd6db'), 0, 1.68, 0);
+for (const wx of [-1.15, -0.38, 0.38, 1.2]) {
+  addBox(busGroup, 0.62, 0.46, 1.3, flatMat('#364b5e'), wx, 1.16, 0);
 }
-// 앞유리 + 전조등
-addBox(busGroup, 0.08, 0.65, 1.14, flatMat('#2e4254'), 1.91, 1.12, 0);
-addBox(busGroup, 0.08, 0.16, 0.18, new THREE.MeshBasicMaterial({ color: '#fff3a8' }), 1.92, 0.52, 0.42);
-addBox(busGroup, 0.08, 0.16, 0.18, new THREE.MeshBasicMaterial({ color: '#fff3a8' }), 1.92, 0.52, -0.42);
-// 바퀴 4개
-for (const [bx, bz] of [[-1.15, 0.62], [-1.15, -0.62], [1.15, 0.62], [1.15, -0.62]]) {
-  addBox(busGroup, 0.44, 0.44, 0.14, flatMat('#24292e'), bx, 0.22, bz);
+addBox(busGroup, 0.08, 0.64, 1.12, flatMat('#2e4254'), 1.86, 1.1, 0);
+for (const [bx, bz] of [[-1.1, 0.6], [-1.1, -0.6], [1.1, 0.6], [1.1, -0.6]]) {
+  addBox(busGroup, 0.42, 0.42, 0.14, flatMat('#24292e'), bx, 0.21, bz);
 }
 
 // =========================================================
-// 12. SD(치비) 주인공 & 대학생·통근객 NPC 4명!
+// 10. SD 주인공 & 보행자 NPC 3명
 // =========================================================
 function createSDCharacter(jacketColor, hairColor, pantsColor) {
   const root = new THREE.Group();
@@ -718,12 +657,11 @@ function createSDCharacter(jacketColor, hairColor, pantsColor) {
   return { root, body, legL, legR, armL, armR };
 }
 
-// 플레이어 (망월사역 3번 출구 앞 광장 시작!)
-const playerObj = createSDCharacter('#6da2d4', '#6c4329', '#3c414d');
+// 플레이어: 망월사역 출입구 3 앞 십자 보도블록 위에서 시작!
+const playerObj = createSDCharacter('#5c94cc', '#6c4329', '#3c414d');
 const player = playerObj.root;
-player.position.set(2.55, 0.14, 1.05);
+player.position.set(1.5, 0.14, -1.6);
 
-// 달리기 발밑 먼지 링
 const dustRing = new THREE.Mesh(
   new THREE.RingGeometry(0.18, 0.28, 12),
   new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.0, side: THREE.DoubleSide })
@@ -732,57 +670,56 @@ dustRing.rotation.x = -Math.PI / 2;
 dustRing.position.y = 0.04;
 player.add(dustRing);
 
-// NPC 대학생 & 승객 3명 (보행 루프)
 const npcs = [
-  { char: createSDCharacter('#d97b66', '#2c221e', '#343c4a'), x1: -5.5, z1: 1.35, x2: 1.5, z2: 1.35, speed: 0.16, phase: 0.2 },
-  { char: createSDCharacter('#67a676', '#4a3222', '#3a3f4a'), x1: 2.8, z1: 0.2, x2: 2.8, z2: 7.4, speed: 0.18, phase: 1.7 },
-  { char: createSDCharacter('#d9b65b', '#26211e', '#353a42'), x1: 5.5, z1: 1.15, x2: 7.8, z2: 1.15, speed: 0.14, phase: 3.1 },
+  { char: createSDCharacter('#d97b66', '#2c221e', '#343c4a'), x1: -6.5, z1: -0.6, x2: 0.2, z2: -0.6, speed: 0.15, phase: 0.3 },
+  { char: createSDCharacter('#67a676', '#4a3222', '#3a3f4a'), x1: -1.5, z1: 0.4, x2: -1.5, z2: 6.8, speed: 0.17, phase: 1.6 },
+  { char: createSDCharacter('#d9b65b', '#26211e', '#353a42'), x1: 1.5, z1: -3.2, x2: 1.5, z2: -9.5, speed: 0.14, phase: 2.5 },
 ];
 
 // =========================================================
-// 13. 조사하기(E키) 인터랙션 스팟 6곳
+// 11. 실제 로드뷰 기반 조사하기(E키) 스팟 6곳
 // =========================================================
 const interactSpots = [
   {
-    x: 3.8, z: 0.1, radius: 2.4,
-    label: '망월사역 3번 출구 조사',
-    title: '🚆 수도권 전철 1호선 · 망월사역 (3번 출구)',
-    text: '1966년 간이역으로 시작해 최근 깔끔하게 신축된 1호선 망월사역입니다. 이름은 도봉산 망월사에서 따왔지만, 3번 출구에서 횡단보도만 건너면 바로 신한대학교 정문이 나옵니다!',
+    x: 1.5, z: -3.2, radius: 2.4,
+    label: '망월사역 출입구 3 조사',
+    title: '🚆 수도권 전철 1호선 · 망월사역 출입구 3',
+    text: '테라코타 주황 격자 패널과 짙은 차콜 외벽이 특징인 신축 망월사역 3번 출구입니다. 정면으로 뚫린 철로 하부 관통 통로를 따라 걸어가면 동쪽 평화로(출입구 6 · 다이소/메가커피 방면)로 바로 이어집니다!',
   },
   {
-    x: 6.9, z: 0.5, radius: 1.9,
-    label: '경기옛길 스탬프함 조사',
-    title: '📮 경기옛길 · 경흥길 제1길 (사패산길)',
-    text: '조선시대 한양에서 함경도로 이어지던 옛길 "경흥대로"의 시작점입니다. 빨간 스탬프함에서 첫 번째 완주 도장을 찍을 수 있어요.',
+    x: 4.8, z: -2.8, radius: 2.0,
+    label: '망월사역 입구 & 빨간 스쿠터',
+    title: '🛵 망월사역 입구 안내판 & 배달 스쿠터',
+    text: '2026년 6월 카카오맵 로드뷰에도 딱 이 자리에 세워져 있던 빨간 배달통 스쿠터입니다. 바로 위 파란 안내판이 3번 출구 진입 방향을 알려주고 있습니다.',
   },
   {
-    x: -1.8, z: 0.9, radius: 2.3,
-    label: '24H 망월 편의점 조사',
-    title: '🏪 24H 망월 편의점 & 2F 스터디카페',
-    text: '등하교 시간마다 신한대 학생들과 출근길 주민들로 북적이는 역 앞 편의점입니다. 파라솔 테이블에서 컵라면이나 커피 한 잔 하기 딱 좋은 자리예요.',
+    x: -5.4, z: 0.5, radius: 2.4,
+    label: '불법주정차 단속 전광판',
+    title: '📹 호암로 불법주정차 단속지역 LED 갠트리',
+    text: '호암로 북쪽(회룡역·진좌로 방면)을 향해 뻗은 검은색 단속 전광판입니다. 녹색 LED로 "불법주정차 단속지역" 문구가 선명하게 점등되어 있습니다.',
   },
   {
-    x: -7.0, z: 0.9, radius: 2.3,
-    label: '호원 떡볶이·김밥 조사',
-    title: '🍢 호원 떡볶이·김밥 & 2F 복사·프린트',
-    text: '빨간 어닝 아래로 따뜻한 어묵 국물 냄새가 퍼집니다. 떡볶이 1인분 4,000원! 2층 복사실에서는 시험 기간마다 레포트 제본 소리가 끊이지 않습니다.',
+    x: 1.8, z: 6.8, radius: 2.6,
+    label: '양우내안애 팰리스 상가 조사',
+    title: '🏢 양우내안애 팰리스 (BROTHER Café PC · 크로스핏 이가 · 양우 부동산)',
+    text: '호암로 길 건너 맞은편에 자리한 7층 베이지 석재 주상복합입니다. 1층 코너에 검은/금색 간판의 BROTHER Café PC, 초록 캐노피 아래 크로스핏 이가, 그리고 빨간 세로 간판의 양우 부동산(873-8900)이 있습니다.',
   },
   {
-    x: 2.6, z: 7.1, radius: 2.4,
-    label: '신한대학교 정문 조사',
-    title: '🏫 신한대학교 제1캠퍼스 정문',
-    text: '망월사역 3번 출구에서 도보 1분 초역세권 캠퍼스! 정문을 지나면 시온관과 잔디 광장이 펼쳐집니다.',
+    x: -8.2, z: 6.8, radius: 2.6,
+    label: '추산그랑빌 조사',
+    title: '🧱 추산그랑빌 (호암로 북서측)',
+    text: '1층 필로티 주차장 위로 따뜻한 주황빛 벽돌과 크림색 코너 석재 장식이 돋보이는 4층 다세대 건물입니다.',
   },
   {
-    x: 6.4, z: 2.1, radius: 2.0,
-    label: '버스 정류장 시간표 확인',
-    title: '🚌 망월사역 · 신한대 버스정류장',
-    text: '의정부역·회룡역·도봉산역 방면 시내버스가 수시로 정차합니다. 방금 지나간 초록 버스가 다음 정류장인 회룡역으로 향하고 있네요.',
+    x: 7.4, z: 7.2, radius: 2.8,
+    label: '호암로109번길 · 신한대 벧엘관',
+    title: '🏫 호암로109번길 · 신한대학교 의정부캠퍼스 (벧엘관)',
+    text: '양우내안애 팰리스 남쪽 골목으로 들어서면 신한대학교 말씀관·카르멜2관·중앙도서관으로 이어집니다. 코너에 아치형 청록 유리창이 인상적인 벧엘관이 서 있습니다.',
   },
 ];
 
 // =========================================================
-// 14. 픽셀화 + Depth/Normal 1px 아웃라인 포스트프로세싱 (sRGB 보정!)
+// 12. 픽셀화 + Depth/Normal 1px 아웃라인 포스트프로세싱 (sRGB 보정)
 // =========================================================
 const renderState = { pixelEnabled: true, pixelSize: 2, outlineEnabled: true };
 let colorTarget, normalTarget;
@@ -847,7 +784,7 @@ const postMat = new THREE.ShaderMaterial({
         vec3 nN = getNormal(nUv);
 
         float dd = dN - dC;
-        if (dd > 0.0038) depthDiff = max(depthDiff, dd);
+        if (dd > 0.0036) depthDiff = max(depthDiff, dd);
 
         float nd = 1.0 - max(0.0, dot(nC, nN));
         if (nd > 0.35) {
@@ -858,7 +795,7 @@ const postMat = new THREE.ShaderMaterial({
 
       vec3 col = baseCol.rgb;
       if (depthDiff > 0.0) col = mix(col, uOutlineColor, 0.7);
-      else if (normalEdge > 0.5) col = mix(col, uOutlineColor, 0.35);
+      else if (normalEdge > 0.5) col = mix(col, uOutlineColor, 0.34);
       else if (highlightEdge > 0.5) col = mix(col, vec3(1.0, 0.99, 0.95), 0.14);
 
       gl_FragColor = vec4(col, 1.0);
@@ -900,7 +837,7 @@ function createTargets() {
 createTargets();
 
 // =========================================================
-// 15. 입력, UI, 대화창
+// 13. 입력, 시점 전환, 대화창
 // =========================================================
 const keys = {};
 let activeSpot = null;
@@ -937,7 +874,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
 window.addEventListener('wheel', (e) => {
-  frustumSize = THREE.MathUtils.clamp(frustumSize + e.deltaY * 0.008, 7.5, 24);
+  frustumSize = THREE.MathUtils.clamp(frustumSize + e.deltaY * 0.008, 7.5, 26);
   onResize();
 }, { passive: true });
 
@@ -955,7 +892,6 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-// 렌더 컨트롤 UI
 const btnPixelOn = document.getElementById('btn-pixel-on');
 const btnPixelOff = document.getElementById('btn-pixel-off');
 const pixelSlider = document.getElementById('pixel-slider');
@@ -965,6 +901,8 @@ const btnOutlineOff = document.getElementById('btn-outline-off');
 const btnDay = document.getElementById('btn-day');
 const btnSunset = document.getElementById('btn-sunset');
 const btnNight = document.getElementById('btn-night');
+const btnViewStation = document.getElementById('btn-view-station');
+const btnViewWest = document.getElementById('btn-view-west');
 const timeLabel = document.getElementById('time-label');
 const weatherLabel = document.getElementById('weather-label');
 const staminaFill = document.getElementById('stamina-fill');
@@ -1005,15 +943,14 @@ function setTimeOfDay(mode) {
   btnDay.classList.toggle('active', mode === 'day');
   btnSunset.classList.toggle('active', mode === 'sunset');
   btnNight.classList.toggle('active', mode === 'night');
-
   if (mode === 'day') {
     hemiLight.color.set('#ffffff');
     hemiLight.groundColor.set('#94a68e');
-    hemiLight.intensity = 1.15;
+    hemiLight.intensity = 1.16;
     sunLight.color.set('#fffaf0');
-    sunLight.intensity = 1.35;
-    windowMaterials.forEach((m) => (m.emissiveIntensity = 0.18));
-    nightLights.forEach((l) => (l.intensity = 0.35));
+    sunLight.intensity = 1.32;
+    windowMaterials.forEach((m) => (m.emissiveIntensity = 0.16));
+    nightLights.forEach((l) => (l.intensity = 0.3));
     timeLabel.textContent = '10:00';
     weatherLabel.textContent = '맑음';
   } else if (mode === 'sunset') {
@@ -1022,7 +959,7 @@ function setTimeOfDay(mode) {
     hemiLight.intensity = 0.78;
     sunLight.color.set('#ff8f4a');
     sunLight.intensity = 1.5;
-    windowMaterials.forEach((m) => (m.emissiveIntensity = 0.55));
+    windowMaterials.forEach((m) => (m.emissiveIntensity = 0.52));
     nightLights.forEach((l) => (l.intensity = 2.2));
     timeLabel.textContent = '17:40';
     weatherLabel.textContent = '노을';
@@ -1032,8 +969,8 @@ function setTimeOfDay(mode) {
     hemiLight.intensity = 0.52;
     sunLight.color.set('#84aaff');
     sunLight.intensity = 0.4;
-    windowMaterials.forEach((m) => (m.emissiveIntensity = 1.0));
-    nightLights.forEach((l) => (l.intensity = 4.0));
+    windowMaterials.forEach((m) => (m.emissiveIntensity = 0.96));
+    nightLights.forEach((l) => (l.intensity = 4.2));
     timeLabel.textContent = '21:15';
     weatherLabel.textContent = '야간';
   }
@@ -1042,19 +979,29 @@ btnDay.onclick = () => setTimeOfDay('day');
 btnSunset.onclick = () => setTimeOfDay('sunset');
 btnNight.onclick = () => setTimeOfDay('night');
 
+btnViewStation.onclick = () => {
+  camState.targetAzimuth = Math.PI / 4;
+  btnViewStation.classList.add('active');
+  btnViewWest.classList.remove('active');
+};
+btnViewWest.onclick = () => {
+  camState.targetAzimuth = -Math.PI * 0.75; // 180도 반대편: 양우내안애/BROTHER PC/추산그랑빌/신한대 벧엘관 정면!
+  btnViewWest.classList.add('active');
+  btnViewStation.classList.remove('active');
+};
+
 document.getElementById('btn-rot-left').onclick = () => (camState.targetAzimuth -= Math.PI / 2);
 document.getElementById('btn-rot-right').onclick = () => (camState.targetAzimuth += Math.PI / 2);
-document.getElementById('btn-rot-reset').onclick = () => (camState.targetAzimuth = Math.PI / 4);
 
 // =========================================================
-// 16. 메인 루프 (1호선 정차 시퀀스, 시내버스, NPC, 신호등, 플레이어)
+// 14. 메인 루프
 // =========================================================
 const clock = new THREE.Clock();
 let walkPhase = 0;
-let stamina = 86;
+let stamina = 88;
 
 function canMoveTo(nx, nz) {
-  if (nx < -11.5 || nx > 10.5 || nz < -0.5 || nz > 10.2) return false;
+  if (nx < -12.5 || nx > 12.5 || nz < -11.2 || nz > 10.2) return false;
   for (const c of colliders) {
     if (nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) return false;
   }
@@ -1066,27 +1013,22 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
-  // 1) 1호선 전철 망월사역 승강장 진입 -> 정차(4초) -> 출발 (18초 주기)
+  // 1) 1호선 전철 망월사역 진입 -> 정차 -> 출발
   const cycle = elapsed % 18;
-  let trainX = 3.5;
+  let trainX = 1.5;
   if (cycle < 5.5) {
-    // 좌측에서 승강장으로 감속 진입 (easeOutCubic)
     const u = cycle / 5.5;
-    const ease = 1 - Math.pow(1 - u, 3);
-    trainX = -22 + (3.5 - -22) * ease;
-    trainMsg.textContent = '1호선 의정부·소요산 방면 열차 진입 중';
+    trainX = -22 + (1.5 - -22) * (1 - Math.pow(1 - u, 3));
+    trainMsg.textContent = '1호선 의정부·회룡 방면 열차 진입 중';
     trainDot.style.background = '#f5c73d';
   } else if (cycle < 10.5) {
-    // 망월사역 승강장 정차!
-    trainX = 3.5;
-    trainMsg.textContent = '1호선 망월사역 승강장 정차 중 (승하차)';
+    trainX = 1.5;
+    trainMsg.textContent = '1호선 망월사역 승강장 정차 중';
     trainDot.style.background = '#5ee37d';
   } else if (cycle < 16.0) {
-    // 우측 회룡역 방면으로 가속 출발 (easeInCubic)
     const u = (cycle - 10.5) / 5.5;
-    const ease = u * u * u;
-    trainX = 3.5 + (28 - 3.5) * ease;
-    trainMsg.textContent = '1호선 열차 출발 → 다음역 회룡역';
+    trainX = 1.5 + (28 - 1.5) * (u * u * u);
+    trainMsg.textContent = '1호선 열차 출발 → 다음역 도봉산/회룡';
     trainDot.style.background = '#68a8ff';
   } else {
     trainX = -26;
@@ -1095,29 +1037,19 @@ function animate() {
   }
   trainGroup.position.x = trainX;
 
-  // 2) 신호등 전환 (12초 주기: 7초 녹색, 5초 적색)
-  const walkGreen = (elapsed % 12) < 7;
-  for (const sig of signalLights) {
-    sig.greenMat.color.set(walkGreen ? '#3cf27e' : '#1b3d28');
-    sig.redMat.color.set(walkGreen ? '#451c1c' : '#ff4c44');
-  }
+  // 2) 의정부 초록 시내버스 운행
+  busGroup.position.x += dt * 4.8;
+  if (busGroup.position.x > 22) busGroup.position.x = -22;
 
-  // 3) 의정부 초록 시내버스 운행 (보행 녹색불이면 횡단보도 앞 정지선 대기!)
-  const nextBusX = busGroup.position.x + dt * 5.2;
-  const nearStopLine = busGroup.position.x > -2.8 && busGroup.position.x < -0.6;
-  if (!(walkGreen && nearStopLine)) {
-    busGroup.position.x = nextBusX > 22 ? -22 : nextBusX;
-  }
-
-  // 4) NPC 보행 애니메이션
+  // 3) NPC 이동
   for (const n of npcs) {
     const t = (Math.sin(elapsed * n.speed * Math.PI + n.phase) + 1) * 0.5;
-    const prevX = n.char.root.position.x;
-    const prevZ = n.char.root.position.z;
+    const px = n.char.root.position.x;
+    const pz = n.char.root.position.z;
     const nx = n.x1 + (n.x2 - n.x1) * t;
     const nz = n.z1 + (n.z2 - n.z1) * t;
     n.char.root.position.set(nx, 0.14, nz);
-    const dx = nx - prevX, dz = nz - prevZ;
+    const dx = nx - px, dz = nz - pz;
     if (Math.hypot(dx, dz) > 0.0005) {
       n.char.body.rotation.y = Math.atan2(dx, dz);
       const wp = elapsed * 8 + n.phase;
@@ -1129,7 +1061,7 @@ function animate() {
     }
   }
 
-  // 5) 플레이어 WASD 이동 (대화창 닫혀 있을 때)
+  // 4) 플레이어 이동
   let ix = 0, iz = 0;
   if (!dialogOpen) {
     if (keys['w'] || keys['arrowup']) iz -= 1;
@@ -1182,7 +1114,7 @@ function animate() {
   }
   staminaFill.style.width = `${Math.round(stamina)}%`;
 
-  // 근처 조사하기 스팟 체크
+  // 5) 조사하기 스팟 감지
   activeSpot = null;
   let bestDist = Infinity;
   for (const sp of interactSpots) {
@@ -1199,10 +1131,15 @@ function animate() {
     interactPrompt.style.display = 'none';
   }
 
-  // 카메라가 플레이어 주변을 부드럽게 따라감
-  const targetLook = new THREE.Vector3(player.position.x * 0.85, 1.3, player.position.z * 0.7 - 0.6);
-  camState.lookAt.lerp(targetLook, Math.min(1, dt * 6));
+  // 6) 카메라 방향에 따라 앞쪽을 가리는 서쪽 건물(맞은편)은 자동 숨김/표시 처리!
+  //    카메라가 +Z 쪽(역사 정면 뷰)에 있을 때, 맞은편 건물 높이가 호암로/횡단보도를 가리지 않도록 깔끔하게!
   camState.azimuth += (camState.targetAzimuth - camState.azimuth) * Math.min(1, dt * 10);
+  const cosAz = Math.cos(camState.azimuth);
+  westBuildings.visible = cosAz <= 0.15;
+  stationGroup.visible = cosAz >= -0.15;
+
+  const targetLook = new THREE.Vector3(player.position.x * 0.85, 1.8, player.position.z * 0.65 - 1.2);
+  camState.lookAt.lerp(targetLook, Math.min(1, dt * 6));
   updateCameraTransform();
 
   sunLight.target.position.copy(camState.lookAt);
